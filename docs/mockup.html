@@ -1,0 +1,488 @@
+<title>WeanAge Mock-up</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* One-window desktop layout: title row, working area divided by rules (columns scroll, page does not), status bar. Each colour is light-dark(light, dark). */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#1e1e1e); --side:light-dark(#f6f6f6,#252526); --ink:light-dark(#1a1a1a,#e4e4e4);
+  --muted:light-dark(#555b60,#a8adb2); --line:light-dark(#c8c8c8,#454545); --grid:light-dark(#dcdcdc,#3a3a3a);
+  --hl:light-dark(#e8eef6,#2b3a4d); --accent:light-dark(#1f4f8f,#8fb6ee); --on-accent:light-dark(#fff,#10203a);
+  --err:light-dark(#a1260d,#ff9e8a); --band:light-dark(#d6d6d6,#3f3f3f); --ref:light-dark(#ececec,#2e2e2e)}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);
+  font:13.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums}
+.gut{padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+.skip{position:absolute;left:-999px;top:4px;background:var(--bg);padding:6px 10px;border:2px solid var(--accent);z-index:9}
+.skip:focus{left:16px}
+header,footer{flex:none;display:flex;align-items:center;gap:4px 18px;flex-wrap:wrap;background:var(--side)}
+header{border-bottom:1px solid var(--line)}
+footer{gap:12px;border-top:1px solid var(--line);padding-block:5px max(5px,env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-size:13.5px;font-weight:600;margin:0 0 6px}
+th,caption,b{font-weight:600}
+h1{margin:0;padding-block:6px}
+h2{font-size:14px}
+p{margin:0 0 8px;max-width:72ch}
+#steps,.subtabs{display:flex;list-style:none;margin:0;padding:0}
+.tab{font:inherit;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:7px 10px 5px;cursor:pointer}
+.tab[aria-current="step"],.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.tab:disabled{cursor:not-allowed;opacity:.5}
+.subtabs{border-bottom:1px solid var(--line);margin-bottom:10px}
+.subtabs .tab{padding:5px 10px}
+#darkL{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--muted)}
+main{flex:1;min-height:0;overflow:hidden;display:flex}
+section{flex:1;min-width:0;display:grid}
+.c2{grid-template-columns:1.3fr 1fr}
+.c3{grid-template-columns:1fr 1fr 1fr}
+.res{grid-template:1.35fr 1.35fr / 1fr 1.15fr}
+.col{min-height:0;min-width:0;overflow:auto;padding:12px 16px;display:flex;flex-direction:column}
+.col>*{flex-shrink:0}
+.col+.col{border-left:1px solid var(--line)}
+.res>.col:nth-child(3){border-left:0}
+.res>.col:nth-child(n+3){border-top:1px solid var(--line)}
+.muted,figcaption{color:var(--muted)}
+details{margin-top:8px}
+summary{cursor:pointer;color:var(--accent);padding:3px 0}
+#drop{border:1px dashed var(--muted);padding:18px 12px;text-align:center;cursor:pointer}
+#drop.over{border:1px solid var(--accent);background:var(--hl)}
+.b{font:inherit;border:1px solid var(--muted);background:var(--bg);color:var(--ink);padding:3px 12px;min-height:28px;cursor:pointer;border-radius:2px}
+.b:hover{background:var(--hl)}
+.b.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.b:disabled{cursor:not-allowed;opacity:.5}
+.lk{font:inherit;background:none;border:0;padding:2px 0;color:var(--accent);text-decoration:underline;cursor:pointer;min-height:24px;align-self:flex-start}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:8px}
+label.f{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:260px}
+.fields label.f{max-width:none}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--muted);border-radius:2px;padding:3px 6px;min-height:28px;min-width:0}
+[aria-invalid="true"]{border:2px solid var(--err)}
+.ferr{color:var(--err);font-size:12.5px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px 12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+caption{text-align:left;font-weight:600;padding-bottom:4px}
+th,td{text-align:left;padding:3px 10px 3px 0;vertical-align:top}
+.n{text-align:right}
+.list th{border-bottom:1px solid var(--ink)}
+.list td{border-bottom:1px solid var(--grid)}
+.apa{border-block:1px solid var(--ink)}
+.apa th{border-bottom:1px solid var(--ink);font-weight:normal}
+.sheet{width:auto;border:1px solid var(--line)}
+.sheet th,.sheet td{border:1px solid var(--grid);padding:0}
+.sheet th,.sheet .rn{background:var(--side);color:var(--muted);font-weight:normal;padding:3px 8px}
+.sheet .rn{text-align:right;min-width:36px}
+.sheet input{border:0;border-radius:0;width:86px;min-height:26px;background:transparent}
+.sheet input:focus,.sheet [aria-invalid="true"]{outline:2px solid var(--accent);outline-offset:-2px;background:var(--hl)}
+.sheet [aria-invalid="true"]{outline-color:var(--err)}
+.sheet .ferr{display:block;padding:0 6px}
+.sheet .lk{margin:0 8px}
+#manual:not(.wide) .o{display:none}
+ol{margin:0;padding-left:20px}
+section li{margin-bottom:3px}
+fieldset{border:0;padding:0;margin:0 0 6px}
+legend{font-weight:600;padding:0;margin-bottom:4px}
+.opt{display:flex;align-items:flex-start;gap:8px;padding:3px 0}
+.opt input{min-height:auto;margin-top:2px}
+.opt .muted{display:block}
+.indent{margin-left:24px}
+figure{margin:0}
+figcaption{margin-top:4px;max-width:72ch}
+#chart{width:100%;height:auto;max-height:44vh}
+svg text{fill:var(--ink);font:12px -apple-system,"Segoe UI",system-ui,sans-serif}
+#stat{flex:1;color:var(--muted)}
+#stat b{color:var(--ink)}
+#toast{position:fixed;right:16px;bottom:44px;background:var(--ink);color:var(--bg);padding:6px 12px;z-index:5}
+@media (max-width:820px){
+  body{display:block;overflow:auto;height:auto}
+  main,section{display:block}
+  .col{overflow:visible}
+  .col+.col{border-left:0;border-top:1px solid var(--line)}
+  footer{position:sticky;bottom:0}
+}
+</style>
+
+<a class="skip" href="#main">Skip to content</a>
+<header class="gut">
+  <h1>WeanAge</h1>
+  <nav aria-label="Analysis steps"><ol id="steps"></ol></nav>
+  <label id="darkL"><input type="checkbox" id="dark"> Dark mode</label>
+</header>
+
+<main id="main" tabindex="-1">
+
+<section data-step="1" class="c2" aria-label="Data">
+  <div class="col">
+    <div class="subtabs" role="tablist" aria-label="How to add data">
+      <button class="tab" role="tab" id="tabImp" aria-controls="pImp">Import a spreadsheet</button>
+      <button class="tab" role="tab" id="tabMan" aria-controls="pMan">Enter by hand</button>
+    </div>
+    <div id="pImp" role="tabpanel" aria-labelledby="tabImp">
+      <div id="drop" tabindex="0" role="button">Drop a .csv or .xlsx file here, or press Enter to choose one</div>
+      <input type="file" id="file" accept=".csv,.xlsx" hidden>
+      <div class="row">
+        <button class="b" data-msg="Mock-up: saves weanage_template.xlsx">Download template</button>
+        <button class="b" data-msg="Mock-up: opens a saved project file">Open project</button>
+        <button class="b" id="loadExample">Load simulated example</button>
+      </div>
+      <div id="mapBlock" hidden style="margin-top:12px">
+        <div class="scroll"><table class="list" id="map"><caption>Match your columns</caption>
+          <thead><tr><th>Column in your file</th><th>Use as</th><th>First value</th></tr></thead><tbody></tbody></table></div>
+        <p class="muted" style="margin-top:4px">Semicolon separator and decimal comma detected.</p>
+      </div>
+      <div class="scroll" style="margin-top:12px"><table class="list" id="req"><caption>Required columns</caption>
+        <thead><tr><th>Column</th><th>Example</th></tr></thead><tbody></tbody></table></div>
+      <details><summary>Optional columns</summary><div class="scroll"><table class="list" id="optc"><tbody></tbody></table></div></details>
+    </div>
+
+    <div id="pMan" role="tabpanel" aria-labelledby="tabMan">
+      <div class="fields">
+        <label class="f">Specimen ID<input id="mSpec" autocomplete="off"></label>
+        <label class="f">Species<select id="mSpecies"><option value="">Choose</option><option>cattle</option></select></label>
+        <label class="f">Tooth<select id="mTooth"><option value="">Choose</option><option>M1</option><option>M2</option><option>M3</option></select></label>
+        <label class="f">Tooth status<select id="mStatus"><option value="">Choose</option><option>complete</option><option>forming at death</option><option>root truncated</option><option>cusp missing</option><option>fragment</option></select></label>
+        <label class="f">Position measured from<select id="mFrom"><option value="">Choose</option><option>Cusp</option><option>Cervix</option><option>Apex</option></select></label>
+      </div>
+      <details id="moreFields"><summary>More fields</summary>
+        <div class="fields" style="margin-top:4px">
+          <label class="f">Individual ID<input id="mInd" autocomplete="off"></label>
+          <label class="f">Site<input id="mSite" autocomplete="off"></label>
+          <label class="f">Position unit<select id="mUnit"><option>Slice number</option><option>mm</option></select></label>
+          <label class="f">Cervix position<input id="mCervix" inputmode="decimal"></label>
+          <label class="f">Slice width (mm)<input id="mWidth" inputmode="decimal"></label>
+          <label class="f">Age at death (months)<input id="mDeath" inputmode="decimal"></label>
+        </div>
+      </details>
+      <div class="scroll" style="margin-top:10px"><table class="sheet" id="manual"><caption id="slCap">Slices</caption>
+        <thead><tr><th>#</th><th>δ15N (‰)</th><th class="o">δ13C (‰)</th><th class="o">C:N</th><th class="o">%C</th><th class="o">%N</th><th class="o">Replicate</th><th>Delete</th></tr></thead>
+        <tbody></tbody></table></div>
+      <div class="row">
+        <button class="lk" id="addRow">Add slice</button>
+        <button class="lk" id="toggleCols" aria-controls="manual" aria-expanded="false">More columns</button>
+        <button class="b primary" id="addTooth" style="margin-left:auto">Add tooth</button>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="scroll"><table class="list" id="specTable"><caption>Teeth loaded</caption>
+      <thead><tr><th>Specimen</th><th>Tooth</th><th class="n">Slices</th><th>Status</th><th>Age model</th><th class="muted">Actions</th></tr></thead>
+      <tbody></tbody></table></div>
+    <h3 style="margin-top:14px">Problems</h3>
+    <ol id="issues" aria-live="polite"></ol>
+  </div>
+</section>
+
+<section data-step="2" class="c3" aria-label="Settings">
+  <div class="col">
+    <h2>Age model</h2>
+    <p>Brown et al. 1960, mandibular molars, crown and root</p>
+    <div class="scroll"><table class="list">
+      <thead><tr><th>Tooth</th><th class="n">Crown starts</th><th class="n">Crown complete</th><th class="n">Root complete</th></tr></thead>
+      <tbody id="brown"></tbody></table></div>
+    <p class="muted" style="margin-top:2px">Months</p>
+    <svg viewBox="0 0 340 200" width="100%" style="max-width:280px;margin-top:6px" role="img" aria-label="Molar diagram. Cusp is crown start, cervix is crown complete, apex is root complete. For M2: 1, 12 to 13 and 24 to 25 months.">
+      <path fill="var(--side)" stroke="var(--ink)" stroke-width="1.2" d="M40,110V40L60,18L80,40L100,18L120,40V110ZM42,110L52,182H66L72,110ZM88,110L94,182H108L118,110Z"/>
+      <path stroke="var(--ink)" stroke-dasharray="4 3" d="M28,110H132"/>
+      <path stroke="var(--muted)" d="M104,20H150M132,110H150M110,182H150"/>
+      <g id="toothLabels"></g>
+    </svg>
+    <label class="f" style="margin-top:8px;max-width:220px">Age uncertainty, 1 SD (months)<input inputmode="decimal" value="2.0"></label>
+    <button class="lk" style="margin-top:6px" data-msg="Mock-up: imports a growth table from .csv">Import growth table</button>
+  </div>
+  <div class="col">
+    <fieldset>
+      <legend>Height lost to wear</legend>
+      <label class="opt"><input type="radio" name="wear" id="wearG" checked><span>Crown height curve (Gaastra 2016)</span></label>
+      <div class="scroll indent"><table class="list">
+        <thead><tr><th>Tooth</th><th class="n">Baseline (mm)</th><th class="n">Roots (mo)</th><th>Parameter</th></tr></thead>
+        <tbody id="wearT"></tbody></table></div>
+      <p id="m-help" class="muted indent" style="margin-top:4px">M1 and M2: M in months, derived from Gaastra's tables, not stated in the paper. M3: Klein et al. 1983 parameter, not yet found.</p>
+      <label class="opt"><input type="radio" name="wear" id="wearL"><span>Linear rate since eruption (Jones and Sadler 2012b)<span class="muted">1.5 to 2 mm per year (Cornevin and Lesbre 1894)</span></span></label>
+    </fieldset>
+  </div>
+  <div class="col">
+    <fieldset>
+      <legend>Weaning reference ages</legend>
+      <label class="opt"><input type="checkbox" checked><span>Balasse et al. 2001<span class="muted">Managed separation, 9 to 10 months</span></span></label>
+      <label class="opt"><input type="checkbox" checked><span>Reinhardt and Reinhardt 1981<span class="muted">Natural, females 8.8, males 11.3 months (not yet checked)</span></span></label>
+    </fieldset>
+    <button class="lk" data-msg="Mock-up: opens a form for a new reference">Add reference</button>
+    <label class="f" style="margin-top:10px">Sex of individual<select><option>Unknown (pool both ranges)</option><option>Female</option><option>Male</option></select></label>
+    <fieldset style="margin-top:10px"><legend>Methods to compare</legend><div id="models"></div></fieldset>
+    <fieldset><legend>Known-age check</legend>
+      <label class="opt"><input type="checkbox" checked><span>Balasse et al. 2001 steers<span class="muted">5 animals, separated at 9 to 10 months. 4 mm sections converted to ages</span></span></label>
+    </fieldset>
+    <button class="lk" data-msg="Mock-up: imports a known-age set with each animal's known weaning age">Import known-age set</button>
+    <details><summary>Advanced</summary>
+      <div class="fields">
+        <label class="f">Collagen quality limits<select><option>Archaeological (DeNiro 1985, van Klinken 1999)</option><option>Limits from report</option><option>Modern mammals (Guiry and Szpak 2020)</option></select></label>
+        <label class="f">δ15N precision, 1 SD (‰)<input inputmode="decimal" value="0.2"></label>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section data-step="3" class="res" aria-label="Results">
+  <div class="col">
+    <h2>SIC01, M1, M2 and M3 joined</h2>
+    <p>Weaning completed at 10.4 months (95% interval 9.1 to 11.9). The probability that it ended before natural weaning is 0.55, and before managed separation 0.33. The five methods place completion between 10.1 and 11.9 months.</p>
+    <div class="scroll"><table class="apa"><caption>Table 1. Weaning milestones, logistic fit</caption>
+      <thead><tr><th>Milestone</th><th class="n">Age (months)</th><th class="n">95% interval</th></tr></thead>
+      <tbody><tr><td>Midpoint</td><td class="n">9.3</td><td class="n">8.1 to 10.6</td></tr><tr><td>Completion</td><td class="n">10.4</td><td class="n">9.1 to 11.9</td></tr></tbody></table></div>
+    <div class="scroll" style="margin-top:12px"><table class="apa"><caption>Table 2. Comparison with reference weaning ages</caption>
+      <thead><tr><th>Reference</th><th>Type</th><th class="n">Range (months)</th><th class="n">P(earlier)</th></tr></thead>
+      <tbody><tr><td>Balasse et al. 2001</td><td>Managed separation</td><td class="n">9 to 10</td><td class="n">0.33</td></tr><tr><td>Reinhardt and Reinhardt 1981</td><td>Natural</td><td class="n">8.8 to 11.3</td><td class="n">0.55</td></tr></tbody></table></div>
+    <p class="muted" style="margin-top:4px">Compared with completion. Natural range pools both sexes. 1000 covariance draws.</p>
+  </div>
+  <div class="col">
+    <figure>
+      <svg id="chart" viewBox="0 0 560 340" role="img" aria-labelledby="fig-cap"></svg>
+      <figcaption id="fig-cap">Figure 1. Dentine collagen δ15N against age at formation. M1 circles, M2 triangles, M3 crown squares. Logistic fit with 95% band, reference ranges shaded, midpoint dotted.</figcaption>
+    </figure>
+    <button class="lk" style="margin-top:4px" data-msg="Mock-up: saves Figure 1 as PNG and SVG">Save figure</button>
+  </div>
+  <div class="col">
+    <div class="scroll"><table class="apa" id="methods"><caption>Table 3. Completion by method, with error on known-age animals</caption>
+      <thead><tr><th>Method</th><th class="n">Completion</th><th class="n">95% interval</th><th class="n">Error</th><th class="n">Bias</th></tr></thead><tbody></tbody></table></div>
+    <p class="muted" style="margin-top:4px">Months. Error is the mean absolute difference from the known separation age of 5 Balasse et al. 2001 steers. Bias is the mean signed difference.</p>
+    <figure style="margin-top:6px">
+      <svg id="forest" viewBox="0 0 520 172" width="100%" style="max-width:520px" role="img" aria-labelledby="fig2-cap"></svg>
+      <figcaption id="fig2-cap">Figure 2. Completion and 95% interval by method. Reference ranges shaded.</figcaption>
+    </figure>
+  </div>
+  <div class="col">
+    <h3>Warnings</h3>
+    <ol><li>Brown et al. 1960 molar ages are approximations from 75 slaughterhouse jaws.</li>
+      <li>Reinhardt and Reinhardt 1981 figures are not yet verified.</li>
+      <li>SIC01-M3 has root slices, but Brown et al. 1960 expect no M3 root before 23 to 24 months. Age at death entered: 20 to 24 months.</li>
+      <li>The known-age check uses 5 steers from one modern farm, weaned by separation.</li></ol>
+    <h3 style="margin-top:10px">Notes</h3>
+    <ol><li>M3 root slices 19 to 24 are plotted but not dated (truncated root).</li>
+      <li>δ15N drop 2.6‰, within the plausible range.</li>
+      <li>Methods differ by 1.8 months on completion.</li></ol>
+    <div id="cmpBox" style="margin-top:12px"><h3>Compare individuals</h3><p class="muted" id="cmpNote"></p></div>
+    <h3 style="margin-top:12px">Export</h3>
+    <div class="row" style="margin-top:0">
+      <button class="b" data-msg="Mock-up: saves report.html">Report</button>
+      <button class="b" data-msg="Mock-up: saves estimates.csv">Estimates (CSV)</button>
+      <button class="b" data-msg="Mock-up: saves the project file">Project file</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="gut">
+  <span id="stat" aria-live="polite"></span>
+  <button class="b" id="back">Back</button>
+  <button class="b primary" id="next">Next</button>
+</footer>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const on = (s, ev, fn) => $(s).addEventListener(ev, fn);
+const rows = (data, num = []) => data.map(r => `<tr>${r.map((c, i) => `<td${num.includes(i) ? ' class="n"' : ""}>${c}</td>`).join("")}</tr>`).join("");
+const opts = list => list.map(o => `<option>${o}</option>`).join("");
+
+/* static content */
+$("#map tbody").innerHTML = [
+  ["Sample", ["specimen_id", "Ignore"], "SIC01-M1"], ["Tooth", ["tooth", "Ignore"], "M1"],
+  ["Section no.", ["position (slice number)", "replicate", "Ignore"], "1"], ["δ15N AIR (‰)", ["d15N", "Ignore"], "8,1"],
+  ["δ13C VPDB (‰)", ["d13C", "Ignore"], "−21,4"], ["C/N", ["cn_ratio", "Ignore"], "3,2"],
+  ["Comments", ["Ignore", "Keep as extra column"], "crack at slice 30"],
+].map(([c, o, v]) => `<tr><td>${c}</td><td><select aria-label="Use ${c} as">${opts(o)}</select></td><td>${v}</td></tr>`).join("");
+$("#req tbody").innerHTML = rows([["specimen_id", "SIC01-M2"], ["species, tooth", "cattle, M2"],
+  ["tooth_status", "complete, forming, root truncated, cusp missing or fragment"], ["position, position_from", "3, cusp"], ["d15N", "7.9"]]);
+$("#optc tbody").innerHTML = rows([["individual_id, site, sex", "SIC01, unknown"], ["position_unit", "slice or mm"], ["cervix_position", "14"],
+  ["age_at_death_months", "20 to 24, needed if forming"], ["replicate", "1"], ["d13C, cn_ratio, pct_C, pct_N, collagen_yield_pct", "−21.3, 3.2"]]);
+$("#brown").innerHTML = rows([["M1", "in utero", "2 to 3", "13"], ["M2", "1", "12 to 13", "24 to 25"], ["M3", "9 to 10", "23 to 24", "38"]], [1, 2, 3]);
+$("#toothLabels").innerHTML = [[18, "Cusp: crown starts", "M2 at 1 month"], [108, "Cervix: crown complete", "M2 at 12 to 13 months"], [180, "Apex: root complete", "M2 at 24 to 25 months"]]
+  .map(([y, a, b]) => `<text x="156" y="${y}">${a}</text><text x="156" y="${y + 15}" style="fill:var(--muted)">${b}</text>`).join("");
+$("#wearT").innerHTML = rows([["M1", 52, 6, 180, "M for M1, months"], ["M2", 62, 18, 168, "M for M2, months"], ["M3", "64 to 67", 26, "", "Klein et al. 1983 parameter for M3"]]
+  .map(([t, b, r, v, lab]) => [t, b, r, `<input class="wp" inputmode="decimal" value="${v}" style="width:70px" aria-label="${lab}" aria-describedby="m-help">`]), [1, 2]);
+$("#models").innerHTML = ["Logistic (headline)", "Piecewise linear", "Exponential", "Two-phase", "Elbow (WEAN-style)"]
+  .map((m, i) => `<label class="opt"><input type="checkbox" checked ${i ? "" : "disabled"}><span>${m}</span></label>`).join("");
+/* method comparison, simulated: name, completion, low, high, error on known-age set, bias */
+const METHODS = [["Logistic", 10.4, 9.1, 11.9, 0.6, 0.3], ["Piecewise linear", 10.5, 9.3, 11.8, 0.7, 0.4], ["Exponential", 11.9, 10.2, 13.6, 1.6, 1.5],
+  ["Two-phase", 11.2, 9.6, 12.8, 0.9, 0.8], ["Elbow (WEAN-style)", 10.1, 8.9, 11.6, 0.8, -0.2]];
+const sign = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(1);
+$("#methods tbody").innerHTML = rows(METHODS.map(([m, c, a, b, e, bias]) => [m, c.toFixed(1), `${a} to ${b}`, e.toFixed(1), sign(bias)]), [1, 2, 3, 4]);
+{
+  const W = 520, L = 132, R = 12, T = 6, rowH = 24, X = a => L + (a - 8) / 6 * (W - L - R), base = T + METHODS.length * rowH + 4;
+  $("#forest").innerHTML = [[8.8, 11.3, "--ref"], [9, 10, "--band"]].map(([a, b, c]) => `<rect x="${X(a)}" y="${T}" width="${X(b) - X(a)}" height="${base - T}" fill="var(${c})"/>`).join("")
+    + METHODS.map(([m, c, a, b], i) => { const y = T + 12 + i * rowH; return `<text x="0" y="${y + 4}">${m}</text><path stroke="var(--ink)" stroke-width="1.3" d="M${X(a)},${y}H${X(b)}M${X(a)},${y - 4}v8M${X(b)},${y - 4}v8"/><circle cx="${X(c)}" cy="${y}" r="3.6" fill="var(--ink)"/>`; }).join("")
+    + `<path stroke="var(--ink)" d="M${L},${base}H${W - R}"/>`
+    + [8, 9, 10, 11, 12, 13, 14].map(a => `<path stroke="var(--ink)" d="M${X(a)},${base}v5"/><text x="${X(a)}" y="${base + 18}" text-anchor="middle">${a}</text>`).join("")
+    + `<text x="${(L + W - R) / 2}" y="${base + 34}" text-anchor="middle">Completion (months)</text>`;
+}
+
+/* theme: follows the device until the box is ticked or cleared */
+let saved = null;
+try { saved = localStorage.getItem("weanage-theme"); } catch (e) {}
+const setDark = d => { document.documentElement.dataset.theme = d ? "dark" : "light"; $("#dark").checked = d; };
+setDark(saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
+on("#dark", "change", e => { setDark(e.target.checked); try { localStorage.setItem("weanage-theme", e.target.checked ? "dark" : "light"); } catch (err) {} });
+
+function say(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(say.h); say.h = setTimeout(() => t.hidden = true, 3000); }
+document.addEventListener("click", e => { const b = e.target.closest("[data-msg]"); if (b) say(b.dataset.msg); });
+
+/* data sub-tabs */
+function showTab(man) {
+  $("#tabImp").ariaSelected = !man; $("#tabMan").ariaSelected = man;
+  $("#tabImp").tabIndex = man ? -1 : 0; $("#tabMan").tabIndex = man ? 0 : -1;
+  $("#pImp").hidden = man; $("#pMan").hidden = !man;
+}
+on("#tabImp", "click", () => showTab(false));
+on("#tabMan", "click", () => showTab(true));
+on(".subtabs", "keydown", e => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; const man = !$("#pMan").hidden; showTab(!man); $(man ? "#tabImp" : "#tabMan").focus(); });
+showTab(false);
+
+/* steps and status */
+const STEPS = ["Data", "Settings", "Results"];
+let step = 1, teeth = [], example = false;
+function render() {
+  const ready = teeth.length > 0, gaastra = $("#wearG").checked;
+  const wearOK = !gaastra || [...document.querySelectorAll(".wp")].every(i => i.value.trim());
+  $("#steps").innerHTML = STEPS.map((s, i) => `<li><button class="tab" data-go="${i + 1}" ${i + 1 === step ? 'aria-current="step"' : ""} ${(i && !ready) || (i === 2 && !wearOK) ? "disabled" : ""}>${i + 1} ${s}</button></li>`).join("");
+  document.querySelectorAll("section").forEach(s => s.hidden = +s.dataset.step !== step);
+  $("#back").disabled = step === 1;
+  $("#next").disabled = step === 3 || !ready || (step === 2 && !wearOK);
+  $("#next").textContent = step < 3 ? `Next: ${STEPS[step]}` : "Next";
+  const slices = teeth.reduce((a, t) => a + t.n, 0);
+  $("#stat").innerHTML = !ready ? "No data loaded. <b>Add at least one tooth to continue.</b>"
+    : `${teeth.length} teeth, ${slices} slices. Brown 1960. ${gaastra ? "Gaastra" : "Linear"} wear. 5 methods.${example ? " Simulated example." : ""}`
+      + (step === 2 && !wearOK ? " <b>Fill in all three wear parameters, or choose the linear rate, to continue.</b>" : "");
+  const inds = new Set(teeth.map(t => t.ind || t.spec)).size;
+  $("#cmpBox").hidden = inds < 2;
+  $("#cmpNote").textContent = `${inds} individuals loaded. Mock-up: group comparisons would appear here.`;
+  if (step === 3) drawChart();
+}
+const go = n => { step = n; render(); $("#main").focus({ preventScroll: true }); };
+on("#steps", "click", e => { const b = e.target.closest("[data-go]"); if (b && !b.disabled) go(+b.dataset.go); });
+on("#back", "click", () => go(step - 1));
+on("#next", "click", () => go(step + 1));
+on("#wearG", "change", render); on("#wearL", "change", render); on("#wearT", "input", render);
+
+/* teeth list */
+const EXAMPLE = [["M1", 26, 9, "complete"], ["M2", 38, 16, "complete"], ["M3", 24, 18, "root truncated"]]
+  .map(([tooth, n, cervix, status]) => ({ spec: "SIC01-" + tooth, ind: "SIC01", sp: "cattle", from: "Cusp", tooth, n, cervix, status }));
+const PART = { "root truncated": "crown only", "cusp missing": "from the cervix", fragment: "needs an anchor" };
+function showTeeth(issues = []) {
+  $("#specTable tbody").innerHTML = teeth.map((t, i) => `<tr><td>${t.spec}</td><td>${t.tooth}</td><td class="n">${t.n}</td><td>${t.status}</td><td>Brown 1960 ${t.tooth}, ${PART[t.status] || "crown and root"}</td><td style="white-space:nowrap"><button class="lk" data-edit="${i}">Edit</button> &nbsp; <button class="lk" data-rm="${i}">Remove</button></td></tr>`).join("")
+    || `<tr><td colspan="6" class="muted">None</td></tr>`;
+  $("#issues").innerHTML = issues.map(m => `<li>${m}</li>`).join("") || `<li class="muted" style="list-style:none;margin-left:-20px">None</li>`;
+}
+function loadExample(first = []) {
+  teeth = EXAMPLE.slice(); example = true; $("#mapBlock").hidden = false;
+  showTeeth([...first, "SIC01-M3 slices 19 to 24 are root slices of a truncated tooth. They will be plotted but not dated.", "Collagen quality columns are empty, so samples will not be screened."]);
+  render();
+}
+on("#loadExample", "click", () => { loadExample(); say("Loaded the simulated example"); });
+
+/* file drop */
+const takeFile = f => !f ? 0 : /\.(csv|xlsx)$/i.test(f.name) ? loadExample([`Mock-up: ${f.name} was not read. The simulated example is shown instead.`]) : showTeeth([`Error: ${f.name} cannot be read. Use a .csv or .xlsx file.`]);
+on("#drop", "click", () => $("#file").click());
+on("#drop", "keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#file").click(); } });
+on("#drop", "dragover", e => { e.preventDefault(); $("#drop").classList.add("over"); });
+on("#drop", "dragleave", () => $("#drop").classList.remove("over"));
+on("#drop", "drop", e => { e.preventDefault(); $("#drop").classList.remove("over"); takeFile(e.dataTransfer.files[0]); });
+on("#file", "change", e => takeFile(e.target.files[0]));
+
+/* spreadsheet grid */
+const grid = $("#manual tbody");
+const COLS = [["δ15N", ""], ["δ13C", "o"], ["C:N", "o"], ["%C", "o"], ["%N", "o"], ["Replicate", "o"]];
+function addRow() {
+  grid.insertAdjacentHTML("beforeend", `<tr><td class="rn"></td>${COLS.map(([k, c]) => `<td class="${c}"><input inputmode="decimal" data-k="${k}"></td>`).join("")}<td><button class="lk del">Delete</button></td></tr>`);
+  number();
+}
+function number() {
+  [...grid.rows].forEach((r, j) => {
+    r.cells[0].textContent = j + 1;
+    r.querySelectorAll("input").forEach(i => i.ariaLabel = `${i.dataset.k}, slice ${j + 1}`);
+    r.querySelector(".del").ariaLabel = `Delete slice ${j + 1}`;
+  });
+}
+for (let i = 0; i < 3; i++) addRow();
+on("#addRow", "click", () => { addRow(); grid.lastChild.querySelector("input").focus(); });
+grid.addEventListener("click", e => { if (e.target.matches(".del")) { e.target.closest("tr").remove(); number(); } });
+grid.addEventListener("keydown", e => {
+  if (e.key !== "Enter" || !e.target.dataset.k) return;
+  e.preventDefault();
+  const tr = e.target.closest("tr");
+  if (!tr.nextElementSibling) addRow();
+  tr.nextElementSibling.querySelector(`[data-k="${e.target.dataset.k}"]`).focus();
+});
+on("#toggleCols", "click", e => { const wide = $("#manual").classList.toggle("wide"); e.target.textContent = wide ? "Fewer columns" : "More columns"; e.target.ariaExpanded = wide; });
+const caption = () => $("#slCap").textContent = $("#mFrom").value ? `Slices, numbered from the ${$("#mFrom").value.toLowerCase()}` : "Slices";
+on("#mFrom", "change", caption);
+
+/* inline errors */
+let errN = 0;
+function flag(el, msg) {
+  el.ariaInvalid = "true";
+  el.insertAdjacentHTML("afterend", `<span class="ferr" id="ferr${++errN}">${msg}</span>`);
+  el.setAttribute("aria-describedby", "ferr" + errN);
+}
+function unflag(el) {
+  if (el.ariaInvalid !== "true") return;
+  el.nextElementSibling.remove(); el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby");
+}
+on("#pMan", "input", e => unflag(e.target));
+on("#pMan", "change", e => unflag(e.target));
+
+on("#addTooth", "click", () => {
+  document.querySelectorAll("#pMan [aria-invalid]").forEach(unflag);
+  const v = s => $(s).value, issues = [];
+  const missing = [["Specimen ID", "#mSpec"], ["Species", "#mSpecies"], ["Tooth", "#mTooth"], ["Tooth status", "#mStatus"], ["Position measured from", "#mFrom"]].filter(([, s]) => !v(s));
+  missing.forEach(([, s]) => flag($(s), "Required"));
+  if (missing.length) return showTeeth([`Error: Fill in ${missing.map(([n]) => n).join(", ")}.`]);
+  const n = grid.rows.length, cervix = v("#mCervix") ? +v("#mCervix") : null, status = v("#mStatus");
+  const more = (s, msg, issue) => { $("#moreFields").open = true; flag($(s), msg); issues.push(issue); };
+  [...grid.rows].forEach((r, i) => { const inp = r.querySelector('[data-k="δ15N"]'); if (!inp.value) { flag(inp, "Missing"); issues.push(`Error: ${v("#mSpec")}, slice ${i + 1}: δ15N is missing.`); } });
+  if (cervix > n) more("#mCervix", `Only ${n} slices entered`, `The cervix is at slice ${cervix}, but only ${n} slices are entered.`);
+  if (status === "fragment") { flag($("#mStatus"), "Needs a known position or age"); issues.push("A fragment needs at least one sample with a known position or age."); }
+  if (status === "cusp missing" && cervix === null) more("#mCervix", "Needed when the cusp is missing", "With the cusp missing, enter the cervix position.");
+  if (status === "forming at death" && !v("#mDeath")) more("#mDeath", "Needed for a tooth still forming", "A tooth still forming at death needs an age at death.");
+  teeth = teeth.filter(t => t.spec !== v("#mSpec"));
+  teeth.push({ spec: v("#mSpec"), ind: v("#mInd"), sp: v("#mSpecies"), from: v("#mFrom"), tooth: v("#mTooth"), n, cervix, status });
+  example = false; showTeeth(issues); render(); say(`Added ${v("#mSpec")}`);
+});
+
+on("#specTable", "click", e => {
+  const rm = e.target.dataset.rm, ed = e.target.dataset.edit;
+  if (rm) { const [t] = teeth.splice(rm, 1); showTeeth(); render(); say(`Removed ${t.spec}`); }
+  if (ed) {
+    const t = teeth[ed];
+    showTab(true); document.querySelectorAll("#pMan [aria-invalid]").forEach(unflag);
+    [["#mSpec", t.spec], ["#mSpecies", t.sp], ["#mTooth", t.tooth], ["#mStatus", t.status], ["#mFrom", t.from], ["#mInd", t.ind], ["#mCervix", t.cervix ?? ""]].forEach(([s, x]) => $(s).value = x || "");
+    caption(); $("#mSpec").focus(); say(`Editing ${t.spec}. Press Add tooth to replace it.`);
+  }
+});
+
+/* Figure 1 (simulated) */
+function drawChart() {
+  const W = 560, H = 340, L = 50, R = 12, T = 14, B = 46, X = a => L + (a + 4) / 30 * (W - L - R), Y = v => T + (9 - v) / 4.5 * (H - T - B);
+  const mid = 9.3, f = t => 5.6 + 2.6 / (1 + Math.exp((t - mid) / 0.6));
+  let seed = 7; const noise = () => (seed = seed * 16807 % 2147483647) / 2147483647 - .5;
+  const mark = { M1: (x, y) => `<circle cx="${x}" cy="${y}" r="3.6"/>`, M2: (x, y) => `<path d="M${x},${y - 4.4}l4.2,7.4h-8.4z"/>`, M3: (x, y) => `<rect x="${x - 3.2}" y="${y - 3.2}" width="6.4" height="6.4"/>` };
+  let up = "", lo = "", line = "";
+  for (let t = -4; t <= 26; t += .25) { const w = .18 + .25 * Math.exp(-((t - mid) ** 2) / 4); up += `${X(t)},${Y(f(t) + w)} `; lo = `${X(t)},${Y(f(t) - w)} ` + lo; line += `${line ? "L" : "M"}${X(t)},${Y(f(t))}`; }
+  let pts = "";
+  [["M1", -3, 13, 26], ["M2", 1, 24.5, 38], ["M3", 9.5, 23.5, 18]].forEach(([k, a, b, n]) => { for (let i = 0; i < n; i++) { const t = a + (b - a) * i / (n - 1); pts += mark[k](X(t), Y(f(t) + noise() * .5)); } });
+  const lx = W - R - 112, ly = T + 70;
+  $("#chart").innerHTML = `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="var(--bg)" stroke="var(--ink)"/>`
+    + [[8.8, 11.3, "natural", "--ref"], [9, 10, "separation", "--band"]].map(([a, b, lab, c], k) => `<rect x="${X(a)}" y="${T + 1}" width="${X(b) - X(a)}" height="${H - T - B - 2}" fill="var(${c})"/><text x="${X(b) + 4}" y="${T + 14 + k * 15}">${lab} ${a} to ${b}</text>`).join("")
+    + [5, 6, 7, 8, 9].map(v => `<path stroke="var(--ink)" d="M${L - 5},${Y(v)}H${L}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join("")
+    + [0, 4, 8, 12, 16, 20, 24].map(a => `<path stroke="var(--ink)" d="M${X(a)},${H - B}v5"/><text x="${X(a)}" y="${H - B + 18}" text-anchor="middle">${a}</text>`).join("")
+    + `<text x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle">Age at formation (months)</text><text transform="translate(14 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">δ15N (‰ AIR)</text>`
+    + `<clipPath id="cp"><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></clipPath><g clip-path="url(#cp)">`
+    + `<polygon points="${up}${lo}" fill="var(--muted)" opacity=".22"/><path d="${line}" fill="none" stroke="var(--ink)" stroke-width="1.8"/><path d="M${X(mid)},${T}V${H - B}" stroke="var(--ink)" stroke-dasharray="2 3"/>`
+    + `<g fill="var(--bg)" stroke="var(--ink)" stroke-width="1.3">${pts}</g></g>`
+    + `<g fill="var(--bg)" stroke="var(--ink)" stroke-width="1.3">${mark.M1(lx, ly - 4)}${mark.M2(lx, ly + 14)}${mark.M3(lx, ly + 32)}</g>`
+    + ["M1", "M2", "M3 crown"].map((s, i) => `<text x="${lx + 12}" y="${ly + i * 18}">${s}</text>`).join("");
+}
+
+showTeeth();
+render();
+</script>

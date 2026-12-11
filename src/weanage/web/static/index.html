@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WeanAge</title>
+<style>
+/* One-window desktop layout: title row, working area divided by rules (columns scroll, page does not), status bar. Each colour is light-dark(light, dark). */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#1e1e1e); --side:light-dark(#f6f6f6,#252526); --ink:light-dark(#1a1a1a,#e4e4e4);
+  --muted:light-dark(#555b60,#a8adb2); --line:light-dark(#c8c8c8,#454545); --grid:light-dark(#dcdcdc,#3a3a3a);
+  --hl:light-dark(#e8eef6,#2b3a4d); --accent:light-dark(#1f4f8f,#8fb6ee); --on-accent:light-dark(#fff,#10203a);
+  --err:light-dark(#a1260d,#ff9e8a); --band:light-dark(#d6d6d6,#3f3f3f); --ref:light-dark(#ececec,#2e2e2e)}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);
+  font:13.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums}
+.gut{padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+.skip{position:absolute;left:-999px;top:4px;background:var(--bg);padding:6px 10px;border:2px solid var(--accent);z-index:9}
+.skip:focus{left:16px}
+header,footer{flex:none;display:flex;align-items:center;gap:4px 18px;flex-wrap:wrap;background:var(--side)}
+header{border-bottom:1px solid var(--line)}
+footer{gap:12px;border-top:1px solid var(--line);padding-block:5px max(5px,env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-size:13.5px;font-weight:600;margin:0 0 6px}
+th,caption,b{font-weight:600}
+h1{margin:0;padding-block:6px}
+h2{font-size:14px}
+p{margin:0 0 8px;max-width:72ch}
+#steps,.subtabs{display:flex;list-style:none;margin:0;padding:0}
+.tab{font:inherit;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:7px 10px 5px;cursor:pointer}
+.tab[aria-current="step"],.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.tab:disabled{cursor:not-allowed;opacity:.5}
+.subtabs{border-bottom:1px solid var(--line);margin-bottom:10px}
+.subtabs .tab{padding:5px 10px}
+#darkL{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--muted)}
+main{flex:1;min-height:0;overflow:hidden;display:flex}
+section{flex:1;min-width:0;display:grid}
+.c2{grid-template-columns:1.3fr 1fr}
+.c3{grid-template-columns:1fr 1fr 1fr}
+.res{grid-template:1.35fr 1.35fr / 1fr 1.15fr}
+.col{min-height:0;min-width:0;overflow:auto;padding:12px 16px;display:flex;flex-direction:column}
+.col>*{flex-shrink:0}
+.col+.col{border-left:1px solid var(--line)}
+.res>.col:nth-child(3){border-left:0}
+.res>.col:nth-child(n+3){border-top:1px solid var(--line)}
+.muted,figcaption{color:var(--muted)}
+details{margin-top:8px}
+summary{cursor:pointer;color:var(--accent);padding:3px 0}
+#drop{border:1px dashed var(--muted);padding:18px 12px;text-align:center;cursor:pointer}
+#drop.over{border:1px solid var(--accent);background:var(--hl)}
+.b{font:inherit;border:1px solid var(--muted);background:var(--bg);color:var(--ink);padding:3px 12px;min-height:28px;cursor:pointer;border-radius:2px}
+.b:hover{background:var(--hl)}
+.b.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.b:disabled{cursor:not-allowed;opacity:.5}
+.lk{font:inherit;background:none;border:0;padding:2px 0;color:var(--accent);text-decoration:underline;cursor:pointer;min-height:24px;align-self:flex-start}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:8px}
+label.f{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:260px}
+.fields label.f{max-width:none}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--muted);border-radius:2px;padding:3px 6px;min-height:28px;min-width:0}
+[aria-invalid="true"]{border:2px solid var(--err)}
+.ferr{color:var(--err);font-size:12.5px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px 12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+caption{text-align:left;font-weight:600;padding-bottom:4px}
+th,td{text-align:left;padding:3px 10px 3px 0;vertical-align:top}
+.n{text-align:right}
+.list th{border-bottom:1px solid var(--ink)}
+.list td{border-bottom:1px solid var(--grid)}
+.apa{border-block:1px solid var(--ink)}
+.apa th{border-bottom:1px solid var(--ink);font-weight:normal}
+.sheet{width:auto;border:1px solid var(--line)}
+.sheet th,.sheet td{border:1px solid var(--grid);padding:0}
+.sheet th,.sheet .rn{background:var(--side);color:var(--muted);font-weight:normal;padding:3px 8px}
+.sheet .rn{text-align:right;min-width:36px}
+.sheet input{border:0;border-radius:0;width:86px;min-height:26px;background:transparent}
+.sheet input:focus,.sheet [aria-invalid="true"]{outline:2px solid var(--accent);outline-offset:-2px;background:var(--hl)}
+.sheet [aria-invalid="true"]{outline-color:var(--err)}
+.sheet .ferr{display:block;padding:0 6px}
+.sheet .lk{margin:0 8px}
+#manual:not(.wide) .o{display:none}
+ol{margin:0;padding-left:20px}
+section li{margin-bottom:3px}
+fieldset{border:0;padding:0;margin:0 0 6px}
+legend{font-weight:600;padding:0;margin-bottom:4px}
+.opt{display:flex;align-items:flex-start;gap:8px;padding:3px 0}
+.opt input{min-height:auto;margin-top:2px}
+.opt .muted{display:block}
+.indent{margin-left:24px}
+figure{margin:0}
+figcaption{margin-top:4px;max-width:72ch}
+#chart{width:100%;height:auto;max-height:44vh}
+svg text{fill:var(--ink);font:12px -apple-system,"Segoe UI",system-ui,sans-serif}
+#stat{flex:1;color:var(--muted)}
+#stat b{color:var(--ink)}
+#toast{position:fixed;right:16px;bottom:44px;background:var(--ink);color:var(--bg);padding:6px 12px;z-index:5}
+@media (max-width:820px){
+  body{display:block;overflow:auto;height:auto}
+  main,section{display:block}
+  .col{overflow:visible}
+  .col+.col{border-left:0;border-top:1px solid var(--line)}
+  footer{position:sticky;bottom:0}
+}
+</style>
+
+<a class="skip" href="#main">Skip to content</a>
+<header class="gut">
+  <h1>WeanAge</h1>
+  <nav aria-label="Analysis steps"><ol id="steps"></ol></nav>
+  <label id="darkL"><input type="checkbox" id="dark"> Dark mode</label>
+</header>
+
+<main id="main" tabindex="-1">
+
+<section data-step="1" class="c2" aria-label="Data">
+  <div class="col">
+    <div class="subtabs" role="tablist" aria-label="How to add data">
+      <button class="tab" role="tab" id="tabImp" aria-controls="pImp">Import a spreadsheet</button>
+      <button class="tab" role="tab" id="tabMan" aria-controls="pMan">Enter by hand</button>
+    </div>
+    <div id="pImp" role="tabpanel" aria-labelledby="tabImp">
+      <div id="drop" tabindex="0" role="button">Drop a .csv or .xlsx file here, or press Enter to choose one</div>
+      <input type="file" id="file" accept=".csv,.xlsx" hidden>
+      <input type="file" id="projFile" accept=".weanage" hidden>
+      <div class="row">
+        <button class="b" id="getTemplate">Download template</button>
+        <button class="b" id="openProject">Open project</button>
+        <button class="b" id="loadExample">Load simulated example</button>
+      </div>
+      <div id="mapBlock" hidden style="margin-top:12px">
+        <div class="scroll"><table class="list" id="map"><caption>Match your columns</caption>
+          <thead><tr><th>Column in your file</th><th>Use as</th><th>First value</th></tr></thead><tbody></tbody></table></div>
+        <p class="muted" style="margin-top:4px" id="mapNote"></p>
+      </div>
+      <div class="scroll" style="margin-top:12px"><table class="list" id="req"><caption>Required columns</caption>
+        <thead><tr><th>Column</th><th>Example</th></tr></thead><tbody></tbody></table></div>
+      <details><summary>Optional columns</summary><div class="scroll"><table class="list" id="optc"><tbody></tbody></table></div></details>
+    </div>
+
+    <div id="pMan" role="tabpanel" aria-labelledby="tabMan">
+      <div class="fields">
+        <label class="f">Specimen ID<input id="mSpec" autocomplete="off"></label>
+        <label class="f">Species<select id="mSpecies"><option value="">Choose</option><option>cattle</option></select></label>
+        <label class="f">Tooth<select id="mTooth"><option value="">Choose</option><option>M1</option><option>M2</option><option>M3</option></select></label>
+        <label class="f">Tooth status<select id="mStatus"><option value="">Choose</option><option>complete</option><option>forming at death</option><option>root truncated</option><option>cusp missing</option><option>fragment</option></select></label>
+        <label class="f">Position measured from<select id="mFrom"><option value="">Choose</option><option>Cusp</option><option>Cervix</option><option>Apex</option></select></label>
+        <label class="f">Slice width (mm)<input id="mWidth" inputmode="decimal"></label>
+        <label class="f">Age at death (months)<input id="mDeath" autocomplete="off"></label>
+      </div>
+      <details id="moreFields"><summary>More fields</summary>
+        <div class="fields" style="margin-top:4px">
+          <label class="f">Individual ID<input id="mInd" autocomplete="off"></label>
+          <label class="f">Site<input id="mSite" autocomplete="off"></label>
+          <label class="f">Position unit<select id="mUnit"><option value="slice">Slice number</option><option value="mm">mm</option></select></label>
+          <label class="f">Cervix position<input id="mCervix" inputmode="decimal"></label>
+        </div>
+      </details>
+      <div class="scroll" style="margin-top:10px"><table class="sheet" id="manual"><caption id="slCap">Slices</caption>
+        <thead><tr><th>#</th><th>δ15N (‰)</th><th class="o">δ13C (‰)</th><th class="o">C:N</th><th class="o">%C</th><th class="o">%N</th><th class="o">Replicate</th><th>Delete</th></tr></thead>
+        <tbody></tbody></table></div>
+      <div class="row">
+        <button class="lk" id="addRow">Add slice</button>
+        <button class="lk" id="toggleCols" aria-controls="manual" aria-expanded="false">More columns</button>
+        <button class="b primary" id="addTooth" style="margin-left:auto">Add tooth</button>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="scroll"><table class="list" id="specTable"><caption>Teeth loaded</caption>
+      <thead><tr><th>Specimen</th><th>Tooth</th><th class="n">Slices</th><th>Status</th><th>Age model</th><th class="muted">Actions</th></tr></thead>
+      <tbody></tbody></table></div>
+    <h3 style="margin-top:14px">Problems</h3>
+    <ol id="issues" aria-live="polite"></ol>
+  </div>
+</section>
+
+<section data-step="2" class="c3" aria-label="Settings">
+  <div class="col">
+    <h2>Age model</h2>
+    <p>Brown et al. 1960, mandibular molars, crown and root</p>
+    <div class="scroll"><table class="list">
+      <thead><tr><th>Tooth</th><th class="n">Crown starts</th><th class="n">Crown complete</th><th class="n">Root complete</th></tr></thead>
+      <tbody id="brown"></tbody></table></div>
+    <p class="muted" style="margin-top:2px">Months</p>
+    <svg viewBox="0 0 340 200" width="100%" style="max-width:280px;margin-top:6px" role="img" aria-label="Molar diagram. Cusp is crown start, cervix is crown complete, apex is root complete. For M2: 1, 12 to 13 and 24 to 25 months.">
+      <path fill="var(--side)" stroke="var(--ink)" stroke-width="1.2" d="M40,110V40L60,18L80,40L100,18L120,40V110ZM42,110L52,182H66L72,110ZM88,110L94,182H108L118,110Z"/>
+      <path stroke="var(--ink)" stroke-dasharray="4 3" d="M28,110H132"/>
+      <path stroke="var(--muted)" d="M104,20H150M132,110H150M110,182H150"/>
+      <g id="toothLabels"></g>
+    </svg>
+    <label class="f" style="margin-top:8px;max-width:220px">Age uncertainty, 1 SD (months)<input id="sSD" inputmode="decimal" value="2.0"></label>
+  </div>
+  <div class="col">
+    <fieldset>
+      <legend>Height lost to wear</legend>
+      <label class="opt"><input type="radio" name="wear" id="wearG" value="gaastra" checked><span>Crown height curve (Gaastra 2016)</span></label>
+      <div class="scroll indent"><table class="list">
+        <thead><tr><th>Tooth</th><th class="n">Baseline (mm)</th><th class="n">Roots (mo)</th><th>Parameter</th></tr></thead>
+        <tbody id="wearT"></tbody></table></div>
+      <p id="m-help" class="muted indent" style="margin-top:4px">M1 and M2: M in months, derived from Gaastra's tables, not stated in the paper. M3: the Klein et al. 1983 formula has not been found, so M3 teeth need the linear rate for now.</p>
+      <label class="opt"><input type="radio" name="wear" id="wearL" value="linear"><span>Linear rate since eruption (Jones and Sadler 2012b)<span class="muted">1.5 to 2 mm per year (Cornevin and Lesbre 1894)</span></span></label>
+    </fieldset>
+  </div>
+  <div class="col">
+    <fieldset>
+      <legend>Weaning reference ages</legend>
+      <label class="opt"><input type="checkbox" class="ref" value="Balasse et al. 2001" checked><span>Balasse et al. 2001<span class="muted">Managed separation, 9 to 10 months</span></span></label>
+      <label class="opt"><input type="checkbox" class="ref" value="Reinhardt and Reinhardt 1981" checked><span>Reinhardt and Reinhardt 1981<span class="muted">Natural, females 8.8, males 11.3 months (not yet checked)</span></span></label>
+    </fieldset>
+    <label class="f" style="margin-top:10px">Sex of individual<select id="sSex"><option value="unknown">Unknown (pool both ranges)</option><option value="female">Female</option><option value="male">Male</option></select></label>
+    <fieldset style="margin-top:10px"><legend>Methods to compare</legend><div id="models"></div></fieldset>
+    <fieldset><legend>Known-age check</legend>
+      <label class="opt"><input type="checkbox" disabled><span>Balasse et al. 2001 steers<span class="muted">Not loaded yet. Converting their 4 mm sections to ages needs your approval of a method</span></span></label>
+      <p class="muted" id="knownNote">No known-age set loaded</p>
+    </fieldset>
+    <input type="file" id="knownFile" accept=".csv" hidden>
+    <button class="lk" id="importKnown">Import known-age set</button>
+    <details><summary>Advanced</summary>
+      <div class="fields" style="margin-top:6px">
+        <label class="f">Collagen quality limits<select id="sQC"><option value="archaeological">Archaeological (DeNiro 1985, van Klinken 1999)</option><option value="report">Limits from report</option><option value="modern">Modern mammals (Guiry and Szpak 2020)</option></select></label>
+        <label class="f">δ15N precision, 1 SD (‰)<input id="sPrec" inputmode="decimal" value="0.2"></label>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section data-step="3" class="res" aria-label="Results">
+  <div class="col">
+    <h2 id="resTitle"></h2>
+    <label class="f" id="indPick" hidden style="margin-bottom:8px">Individual<select id="sInd"></select></label>
+    <p id="summary"></p>
+    <div class="scroll"><table class="apa" id="t1"><caption>Table 1. Weaning milestones, logistic fit</caption>
+      <thead><tr><th>Milestone</th><th class="n">Age (months)</th><th class="n">95% interval</th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll" style="margin-top:12px"><table class="apa" id="t2"><caption>Table 2. Comparison with reference weaning ages</caption>
+      <thead><tr><th>Reference</th><th>Type</th><th class="n">Range (months)</th><th class="n">P(earlier)</th></tr></thead><tbody></tbody></table></div>
+    <p class="muted" style="margin-top:4px" id="t2note"></p>
+  </div>
+  <div class="col">
+    <figure>
+      <svg id="chart" viewBox="0 0 560 340" role="img" aria-labelledby="fig-cap"></svg>
+      <figcaption id="fig-cap">Figure 1. Dentine collagen δ15N against age at formation. M1 circles, M2 triangles, M3 squares. Logistic fit with 95% band, reference ranges shaded, midpoint dotted.</figcaption>
+    </figure>
+    <button class="lk" style="margin-top:4px" id="saveFig">Save figure</button>
+  </div>
+  <div class="col">
+    <div class="scroll"><table class="apa" id="methods"><caption>Table 3. Completion by method, with error on known-age animals</caption>
+      <thead><tr><th>Method</th><th class="n">Completion</th><th class="n">95% interval</th><th class="n">Error</th><th class="n">Bias</th></tr></thead><tbody></tbody></table></div>
+    <p class="muted" style="margin-top:4px" id="t3note"></p>
+    <figure style="margin-top:6px">
+      <svg id="forest" viewBox="0 0 520 172" width="100%" style="max-width:520px" role="img" aria-labelledby="fig2-cap"></svg>
+      <figcaption id="fig2-cap">Figure 2. Completion and 95% interval by method. Reference ranges shaded.</figcaption>
+    </figure>
+  </div>
+  <div class="col">
+    <h3>Warnings</h3>
+    <ol id="warnings"></ol>
+    <h3 style="margin-top:10px">Notes</h3>
+    <ol id="notes"></ol>
+    <div id="cmpBox" style="margin-top:12px"><h3>Compare individuals</h3>
+      <div class="scroll"><table class="list" id="cmpT"><thead><tr><th>Individual</th><th class="n">Completion</th><th class="n">95% interval</th></tr></thead><tbody></tbody></table></div></div>
+    <h3 style="margin-top:12px">Export</h3>
+    <div class="row" style="margin-top:0">
+      <button class="b" id="expReport">Report</button>
+      <button class="b" id="expCSV">Estimates (CSV)</button>
+      <button class="b" id="expProject">Project file</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="gut">
+  <span id="stat" aria-live="polite"></span>
+  <button class="b" id="back">Back</button>
+  <button class="b primary" id="next">Next</button>
+</footer>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script src="app.js"></script>
