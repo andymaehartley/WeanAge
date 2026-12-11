@@ -7,6 +7,9 @@ name = "weanage"
 version = "2.0.0.dev0"
 description = "Weaning age from incremental dentine collagen δ15N"
 requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [{name = "Annabelle Hartley"}]
+readme = "README.md"
 dependencies = ["numpy>=1.26", "scipy>=1.11", "openpyxl>=3.1"]
 
 [project.optional-dependencies]

@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "WeanAge: weaning age from incremental dentine collagen δ15N"
+version: 2.0.0.dev0
+date-released: 2026-12-11
+license: MIT
+repository-code: "https://github.com/andymaehartley/WeanAge2.0"
+authors:
+  - family-names: Hartley
+    given-names: Annabelle
+keywords:
+  - zooarchaeology
+  - stable isotopes
+  - weaning
+  - dentine
+  - cattle

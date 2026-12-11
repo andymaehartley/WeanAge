@@ -1,30 +1,130 @@
 # WeanAge 2.0
 
-Estimates weaning age in cattle from incremental dentine collagen δ15N. Slices from M1, M2 and M3 are dated with the Brown et al. 1960 molar schedule, corrected for crown wear, fitted with five weaning-curve methods, and compared with reference weaning ages.
+**Weaning age from incremental dentine collagen δ15N in cattle teeth.**
 
-Status: in development. Several values are derived or unverified (listed in every report). Results are not ready for publication until those are checked.
+WeanAge turns a δ15N profile from serially sampled molar dentine into a weaning age with an honest interval. It dates each slice from its position on the tooth, corrects for crown wear, fits five weaning-curve methods, shows where they disagree, and gives the probability that weaning ended before a reference age, such as natural weaning or a managed calf separation. Everything runs on your own computer in a web browser.
 
-## Install and run
+> **Status: in development.** Several values in the age and wear models are derived or not yet verified against their sources. Each report lists them. Treat results as provisional until those values are checked.
+
+## Contents
+
+* [What it does](#what-it-does)
+* [Quick start](#quick-start)
+* [Preparing your data](#preparing-your-data)
+* [How it works](#how-it-works)
+* [Sources and the status of each value](#sources-and-the-status-of-each-value)
+* [Outputs](#outputs)
+* [Limitations](#limitations)
+* [For developers](#for-developers)
+* [Citing and licence](#citing-and-licence)
+
+## What it does
+
+* **Dates every slice.** Positions on mandibular M1, M2 and M3 are converted to ages at formation with the molar schedule of Brown et al. (1960), crown and root dated separately. Teeth from one animal are joined into one timeline.
+* **Corrects for wear.** Crown height lost before death is estimated with the crown height curve of Gaastra (2016) or a linear rate since eruption (Jones and Sadler 2012b).
+* **Compares five methods.** Logistic (the headline result), piecewise linear, exponential, two-phase and a WEAN-style elbow. Each reports the midpoint and completion of the δ15N fall.
+* **Carries the uncertainty through.** Intervals combine age-model uncertainty, wear and age-at-death ranges, and curve-fit uncertainty.
+* **Tests against reference ages.** Gives the probability that weaning was complete before managed separation (Balasse et al. 2001) or natural weaning (Reinhardt and Reinhardt 1981).
+* **Measures accuracy.** With a set of animals of known weaning age, reports each method's error and bias.
+* **Handles real teeth.** Complete teeth, teeth still forming at death, truncated roots and missing cusps.
+
+## Quick start
 
 Needs Python 3.11 or newer.
 
 ```bash
-pip install -e .
+git clone https://github.com/andymaehartley/WeanAge2.0.git
 ```
 
 ```bash
-weanage
+cd WeanAge2.0
 ```
 
-This opens WeanAge in your browser at http://127.0.0.1:8765/. Everything runs on your own computer. Use `weanage --port 9000` for another port, or `weanage --no-browser` to open the page yourself.
+```bash
+python -m venv .venv
+```
 
-## Using it
+```bash
+.venv/bin/pip install -e .
+```
 
-1. **Data.** Drop a .csv or .xlsx file, or enter a tooth by hand. Download the template to see the columns. Each individual needs an age at death.
+```bash
+.venv/bin/weanage
+```
+
+On Windows, use `.venv\Scripts\pip` and `.venv\Scripts\weanage` in the last two commands.
+
+WeanAge opens at http://127.0.0.1:8765/. To try it without your own data, click **Load simulated example**, then choose the linear wear rate in Settings (the example includes an M3). Press Ctrl+C in the terminal to stop it.
+
+The three steps are:
+
+1. **Data.** Drop a .csv or .xlsx file or enter teeth by hand. The column separator and decimal mark are detected automatically, so files with semicolons and decimal commas work.
 2. **Settings.** Age model, wear correction, reference ages, methods to compare and an optional known-age set.
-3. **Results.** Weaning milestones, probabilities against the reference ages, the method comparison, figures and exports (report, estimates CSV, project file).
+3. **Results.** Milestones, probabilities, method comparison, figures and exports.
 
-## Tests
+## Preparing your data
+
+Download the template from the Data step. It has one row per dentine slice and a sheet explaining every column. Column names in your own files can be matched to the template on screen.
+
+**Required columns**
+
+* `specimen_id`: one tooth, for example SIC01-M2
+* `species`: cattle
+* `tooth`: M1, M2 or M3
+* `tooth_status`: see below
+* `position`: slice number, or mm from the reference point
+* `position_from`: cusp, cervix or apex
+* `slice_width_mm`: height of each slice
+* `age_at_death_months`: a number or a range such as 20 to 24, the same for every tooth of an individual
+* `d15N`: collagen δ15N, ‰ AIR
+
+**Optional columns:** `individual_id` (teeth with the same ID are joined), `site`, `sex` (unknown, female or male), `position_unit` (slice or mm), `cervix_position`, `replicate` (repeats of a slice are averaged), `d13C`, `cn_ratio`, `pct_C`, `pct_N`, `collagen_yield_pct`.
+
+**Tooth status**
+
+* `complete`: the last slice dates to root completion.
+* `forming at death`: the last slice dates to the age at death.
+* `root truncated`: root slices are plotted but not dated.
+* `cusp missing`: positions are counted from the cervix, and crown slices are not dated.
+* `fragment`: not supported yet.
+
+The cervix position is needed unless positions are measured from the cervix. Samples outside the collagen quality limits (archaeological limits by default) are left out of the fit and reported.
+
+## How it works
+
+**Age model.** Each slice's distance from the cusp is mapped linearly onto Brown et al. (1960): crown start to crown complete between cusp and cervix, crown complete to root complete between cervix and apex. Brown's ranges are represented by their midpoints, and the uncertainty is carried as one shared age shift per draw (default SD 2 months).
+
+**Wear.** Height lost from the cusp moves every crown slice later. Gaastra's (2016) curve gives the surviving crown height from age since root formation. The linear option uses years since eruption at 1.5 to 2 mm per year.
+
+**Curves and milestones.** Each method is fitted to δ15N against age. The midpoint is half of the fall and completion is 95% of the fall. A fall smaller than 1‰, or a milestone outside the sampled ages, gives no age.
+
+**Uncertainty.** 200 draws of age at death, wear inputs and age shift, each refitted, with 5 parameter draws from each fit's covariance (1000 in all). Intervals are the middle 95% of the draws.
+
+**Reference ages.** A reference range is treated as uniform. The probability is the share of completion draws that fall before it. With sex unknown, natural weaning pools the female and male figures.
+
+## Sources and the status of each value
+
+* **Verified** (read in full): Brown et al. 1960 molar schedule, Balasse et al. 2001 separation at 9 to 10 months, Gaastra 2016 baseline heights and root-formation ages, Jones and Sadler 2012b eruption ages.
+* **Derived** (worked out from a source, not stated in it): M1 crown start of −1.25 months (Brown's text), Gaastra's M of 180 months for M1 and 168 for M2, and the 62 mm M2 baseline (back-calculated from his tables).
+* **Not yet verified:** Reinhardt and Reinhardt 1981 natural weaning figures, Cornevin and Lesbre 1894 wear rate (seen only as cited), collagen quality limits.
+* **Not available yet:** the Klein et al. 1983 parameter for M3 wear under Gaastra's curve. Use the linear rate for M3 until it is added.
+
+## Outputs
+
+* **Report (HTML):** every table, both figures, warnings, settings, a methods paragraph and the sources with their status.
+* **Estimates (CSV):** one row per individual and method.
+* **Project file:** data and settings, to reopen later. Results are recalculated and come out the same.
+* **Figures:** δ15N against age, and completion by method, as SVG and PNG.
+
+## Limitations
+
+* Cattle mandibular M1 to M3 only.
+* Brown et al. (1960) dated their molars from 75 slaughterhouse jaws of unknown breed and nutrition. Prehistoric cattle may have developed differently.
+* With a 2 month age SD, intervals are often about ±4 months wide.
+* δ15N records the end of suckling, not the start of other foods (Balasse et al. 2001).
+* Dentine slices average weeks to months of growth, and collagen lags diet, so sharp changes appear blurred and slightly late.
+
+## For developers
 
 ```bash
 pip install -e ".[test]"
@@ -34,10 +134,24 @@ pip install -e ".[test]"
 pytest
 ```
 
-The browser tests in `tests/web/test_ui.py` run only when the Python Playwright package is installed. Set `WEANAGE_CHROMIUM` to a Chromium executable if Playwright's own browser is not installed.
+Browser tests in `tests/web/test_ui.py` run only when the Python Playwright package is installed.
 
-## Layout
+* `src/weanage/tooth/`: the analysis engine (age model, wear, curve methods, analysis, import, exports)
+* `src/weanage/web/`: the local server and the interface
+* `docs/`: the design, the build plan and the interface mock-up
 
-* `src/weanage/tooth/` the engine: `age_model.py`, `wear.py`, `references.py`, `models.py`, `analysis.py`, `validation.py`, `io.py`, `exports.py`, `example.py`
-* `src/weanage/web/` the local server and the interface (`static/index.html`, `static/app.js`)
-* `docs/` the design, the build plan and the interface mock-up
+Bug reports and questions are welcome as [GitHub issues](https://github.com/andymaehartley/WeanAge2.0/issues).
+
+## Citing and licence
+
+If you use WeanAge, please cite it with the **Cite this repository** button on this page, which reads `CITATION.cff`. Please also cite the sources of the values you rely on (listed above and in every report).
+
+Released under the [MIT Licence](LICENSE).
+
+### References
+
+* Balasse M, Bocherens H, Mariotti A, Ambrose SH (2001) Detection of dietary changes by intra-tooth carbon and nitrogen isotopic analysis. *Journal of Archaeological Science* 28: 235–245.
+* Brown WAB, Christofferson PV, Massler M, Weiss MB (1960) Postnatal tooth development in cattle. *American Journal of Veterinary Research* 21: 7–34.
+* Gaastra JS (2016) The Quadratic Crown Height Method and bovidae. *Journal of Archaeological Science: Reports* 10: 172–190.
+* Jones GG, Sadler P (2012a) A review of published sources for age at death in cattle. *Environmental Archaeology* 17: 1–10.
+* Jones GG, Sadler P (2012b) Age at death in cattle: methods, older cattle and known-age reference material. *Environmental Archaeology* 17: 11–28.
