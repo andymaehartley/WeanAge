@@ -55,7 +55,7 @@ def parse_age(text) -> tuple[float, float] | None:
     """'22', '20 to 24' or '20-24' as a (low, high) range in months. Empty gives None."""
     if text is None or str(text).strip() == "":
         return None
-    s = str(text).replace(",", ".").replace("to", "-")
+    s = str(text).replace(",", ".").replace("to", "-").replace("–", "-").replace("—", "-")
     parts = [p.strip() for p in s.split("-") if p.strip()]
     try:
         vals = [float(p) for p in parts]
@@ -91,3 +91,14 @@ def settings_from_dict(d: dict) -> Settings:
     if "methods" in d:
         d["methods"] = tuple(d["methods"])
     return Settings(**d)
+
+
+SEXES = {"": None, "unknown": "unknown", "u": "unknown", "f": "female", "female": "female", "m": "male", "male": "male"}
+
+
+def parse_sex(text) -> str | None:
+    """unknown, female or male (f and m accepted). Empty gives None, meaning the Settings value is used."""
+    key = str(text or "").strip().lower()
+    if key not in SEXES:
+        raise ValueError(f"sex '{text}' must be unknown, female or male")
+    return SEXES[key]

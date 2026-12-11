@@ -63,3 +63,53 @@ def test_xlsx_reads(tmp_path):
     wb.save(tmp_path / "x.xlsx")
     (t,) = load(tmp_path / "x.xlsx")
     assert t.tooth == "M2" and [s.d15N for s in t.slices] == [8.1, 7.95]
+
+
+def test_filled_template_imports(tmp_path):
+    write_template(tmp_path / "t.xlsx")
+    wb = openpyxl.load_workbook(tmp_path / "t.xlsx")
+    ws = wb["Data"]
+    head = [c.value for c in ws[1]]
+    for r in ROWS:
+        d = dict(zip(HEAD.split(","), r.split(",")))
+        ws.append([d.get(h, "") for h in head])
+    wb.save(tmp_path / "t.xlsx")
+    (t,) = load(tmp_path / "t.xlsx")
+    assert len(t.slices) == 2
+
+
+def test_case_is_normalised(tmp_path):
+    rows = [r.replace("cattle", "Cattle").replace("M2", "m2").replace("complete", "Complete").replace("cusp", "CUSP") for r in ROWS]
+    (t,) = load(write(tmp_path, "e.csv", "\n".join([HEAD] + rows)))
+    assert (t.species, t.tooth, t.status, t.position_from) == ("cattle", "M2", "complete", "cusp")
+
+
+def test_unknown_status_named_at_import(tmp_path):
+    p = write(tmp_path, "f.csv", "\n".join([HEAD] + [r.replace("complete", "finished") for r in ROWS]))
+    with pytest.raises(ValueError, match="T1.*finished"):
+        load(p)
+
+
+def test_missing_cervix_caught_at_import(tmp_path):
+    rows = [r.rsplit(",", 2)[0] + ",," + r.rsplit(",", 1)[1] for r in ROWS]
+    p = write(tmp_path, "g.csv", "\n".join([HEAD] + rows))
+    with pytest.raises(ValueError, match="T1 needs a cervix position"):
+        load(p)
+
+
+def test_en_dash_age_range_accepted(tmp_path):
+    rows = [r.replace(",22,", ",20–24,") for r in ROWS]
+    (t,) = load(write(tmp_path, "h.csv", "\n".join([HEAD] + rows)))
+    assert t.age_at_death == (20, 24)
+
+
+def test_sex_abbreviations_normalised(tmp_path):
+    head = HEAD + ",sex"
+    (t,) = load(write(tmp_path, "i.csv", "\n".join([head] + [r + ",F" for r in ROWS])))
+    assert t.sex == "female"
+
+
+def test_bad_sex_named_at_import(tmp_path):
+    head = HEAD + ",sex"
+    with pytest.raises(ValueError, match="T1.*sex"):
+        load(write(tmp_path, "j.csv", "\n".join([head] + [r + ",castrate" for r in ROWS])))

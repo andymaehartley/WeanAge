@@ -140,9 +140,10 @@ def analyse_individual(teeth: list[ToothInput], settings: Settings) -> dict:
             fits[name] = fit(name, t_all, y_all, settings.d15N_sd)
         except ValueError as e:
             fits[name] = None
-            notes.append(f"{name}: {e}.")
+            notes.append(f"{e}.")  # fit errors already start with the method name
     if fits.get("Logistic") is None:
-        raise ValueError("The logistic fit failed, so there is no headline result")
+        reason = next((n for n in notes if n.startswith("Logistic ")), "Reason unknown.")
+        raise ValueError(f"{teeth[0].individual}: the logistic fit failed, so there is no headline result. {reason}")
 
     draws = {name: ([], []) for name in fits}
     band = []

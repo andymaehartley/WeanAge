@@ -85,3 +85,10 @@ def test_replicates_are_averaged():
     r = analyse_individual(teeth, fast())
     pts = [p for p in r["points"] if p["tooth"] == "M2"]
     assert len(pts) == len({p["age"] for p in pts})
+
+
+def test_logistic_failure_gives_reason():
+    teeth = simulated_example()[:1]
+    teeth[0].slices = teeth[0].slices[:5]
+    with pytest.raises(ValueError, match="at least 7 dated samples"):
+        analyse_individual(teeth, fast())

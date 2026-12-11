@@ -61,7 +61,7 @@ showTab(false);
 
 /* ---------- state ---------- */
 const STEPS = ["Data", "Settings", "Results"];
-let step = 1, teeth = [], example = false, known = [], results = null, validation = {}, shown = 0, busy = false;
+let step = 1, teeth = [], example = false, known = [], results = null, validation = {}, shown = 0, busy = false, lastError = null;
 
 function settings() {
   const m = { M1: num($("#mM1").value), M2: num($("#mM2").value), M3: null };
@@ -94,12 +94,13 @@ function render() {
   const s = settings();
   $("#stat").innerHTML = busy ? "Running the analysis." : !ready ? "No data loaded. <b>Add at least one tooth to continue.</b>"
     : `${teeth.length} teeth, ${slices} slices. Brown 1960. ${s.wear === "gaastra" ? "Gaastra" : "Linear"} wear. ${s.methods.length} methods.${example ? " Simulated example." : ""}`
-      + (step >= 2 && block.length ? ` <b>${esc(block[0])}</b>` : "");
+      + (step >= 2 && block.length ? ` <b>${esc(block[0])}</b>` : "")
+      + (lastError ? ` <b>${esc(lastError)}</b>` : "");
 }
 const go = async n => {
   if (n === 3) {
     busy = true; render();
-    try { await analyse(); } catch (e) { busy = false; render(); say(e.message); return; }
+    try { await analyse(); lastError = null; } catch (e) { busy = false; lastError = e.message; render(); return; }
     busy = false;
   }
   step = n; render(); $("#main").focus({ preventScroll: true });
@@ -107,8 +108,9 @@ const go = async n => {
 on("#steps", "click", e => { const b = e.target.closest("[data-go]"); if (b && !b.disabled) go(+b.dataset.go); });
 on("#back", "click", () => go(step - 1));
 on("#next", "click", () => go(step + 1));
-$$("input[name=wear], .method, #sSD, #sPrec, #sSex, #sQC, .wp").forEach(el => el.addEventListener("input", render));
-$$("input[name=wear], .method").forEach(el => el.addEventListener("change", render));
+const changed = () => { lastError = null; render(); };
+$$("input[name=wear], .method, #sSD, #sPrec, #sSex, #sQC, .wp").forEach(el => el.addEventListener("input", changed));
+$$("input[name=wear], .method").forEach(el => el.addEventListener("change", changed));
 
 /* ---------- teeth list ---------- */
 const PART = { "root truncated": "crown only", "cusp missing": "from the cervix", fragment: "needs an anchor" };
@@ -119,7 +121,7 @@ function showTeeth(issues = []) {
 }
 function addTeeth(list, isExample, issues = []) {
   for (const t of list) teeth = teeth.filter(x => x.specimen_id !== t.specimen_id).concat([t]);
-  example = isExample; results = null;
+  example = isExample; results = null; lastError = null;
   const extra = teeth.filter(t => t.status === "root truncated").map(t => `${t.specimen_id} root slices are plotted but not dated (truncated root).`);
   showTeeth([...issues, ...extra]); render();
 }
@@ -195,14 +197,17 @@ const grid = $("#manual tbody");
 const COLS = [["d15N", ""], ["d13C", "o"], ["cn_ratio", "o"], ["pct_C", "o"], ["pct_N", "o"], ["replicate", "o"]];
 const LABEL = { d15N: "δ15N", d13C: "δ13C", cn_ratio: "C:N", pct_C: "%C", pct_N: "%N", replicate: "Replicate" };
 function addRow(v = {}) {
-  grid.insertAdjacentHTML("beforeend", `<tr><td class="rn"></td>${COLS.map(([k, c]) => `<td class="${c}"><input inputmode="decimal" data-k="${k}" value="${esc(v[k] ?? "")}"></td>`).join("")}<td><button class="lk del">Delete</button></td></tr>`);
+  const pos = v.position ?? ([...grid.rows].reduce((m, r) => Math.max(m, +r.dataset.pos), 0) + 1);
+  grid.insertAdjacentHTML("beforeend", `<tr data-pos="${pos}"><td class="rn"></td>${COLS.map(([k, c]) => `<td class="${c}"><input inputmode="decimal" data-k="${k}" value="${esc(v[k] ?? "")}"></td>`).join("")}<td><button class="lk del">Delete</button></td></tr>`);
   number();
 }
+/* Each row keeps its slice position. Deleting a row never renumbers the others, so their ages stay correct. */
 function number() {
-  [...grid.rows].forEach((r, j) => {
-    r.cells[0].textContent = j + 1;
-    r.querySelectorAll("input").forEach(i => i.ariaLabel = `${LABEL[i.dataset.k]}, slice ${j + 1}`);
-    r.querySelector(".del").ariaLabel = `Delete slice ${j + 1}`;
+  [...grid.rows].forEach(r => {
+    const n = r.dataset.pos;
+    r.cells[0].textContent = n;
+    r.querySelectorAll("input").forEach(i => i.ariaLabel = `${LABEL[i.dataset.k]}, slice ${n}`);
+    r.querySelector(".del").ariaLabel = `Delete slice ${n}`;
   });
 }
 for (let i = 0; i < 3; i++) addRow();
@@ -246,7 +251,7 @@ on("#pMan", "input", e => unflag(e.target));
 on("#pMan", "change", e => unflag(e.target));
 
 function parseAge(text) {
-  const parts = String(text).replace(/,/g, ".").replace(/to/g, "-").split("-").map(s => s.trim()).filter(Boolean).map(Number);
+  const parts = String(text).replace(/,/g, ".").replace(/to/g, "-").replace(/[–—]/g, "-").split("-").map(s => s.trim()).filter(Boolean).map(Number);
   if (!parts.length || parts.some(isNaN) || parts.length > 2 || parts[0] > parts[parts.length - 1]) return null;
   return [parts[0], parts[parts.length - 1]];
 }
@@ -262,15 +267,15 @@ on("#addTooth", "click", () => {
   if (!death) { flag($("#mDeath"), "A number or a range such as 20 to 24"); issues.push("Error: Age at death must be a number or a range such as 20 to 24."); }
   if (isNaN(width) || width <= 0) { flag($("#mWidth"), "A positive number"); issues.push("Error: Slice width must be a positive number."); }
   const slices = [];
-  [...grid.rows].forEach((r, i) => {
-    const get = k => r.querySelector(`[data-k="${k}"]`);
+  [...grid.rows].forEach(r => {
+    const get = k => r.querySelector(`[data-k="${k}"]`), pos = +r.dataset.pos;
     const d = get("d15N");
-    if (!d.value.trim()) { flag(d, "Missing"); issues.push(`Error: ${v("#mSpec")}, slice ${i + 1}: δ15N is missing.`); return; }
-    if (isNaN(num(d.value))) { flag(d, "Not a number"); issues.push(`Error: ${v("#mSpec")}, slice ${i + 1}: δ15N is not a number.`); return; }
+    if (!d.value.trim()) { flag(d, "Missing"); issues.push(`Error: ${v("#mSpec")}, slice ${pos}: δ15N is missing.`); return; }
+    if (isNaN(num(d.value))) { flag(d, "Not a number"); issues.push(`Error: ${v("#mSpec")}, slice ${pos}: δ15N is not a number.`); return; }
     const opt = k => get(k).value.trim() ? num(get(k).value) : null;
-    slices.push({ position: i + 1, d15N: num(d.value), d13C: opt("d13C"), cn_ratio: opt("cn_ratio"), pct_C: opt("pct_C"), pct_N: opt("pct_N"), collagen_yield_pct: null, replicate: get("replicate").value.trim() || null });
+    slices.push({ position: pos, d15N: num(d.value), d13C: opt("d13C"), cn_ratio: opt("cn_ratio"), pct_C: opt("pct_C"), pct_N: opt("pct_N"), collagen_yield_pct: null, replicate: get("replicate").value.trim() || null });
   });
-  const n = grid.rows.length, status = v("#mStatus");
+  const n = [...grid.rows].reduce((m, r) => Math.max(m, +r.dataset.pos), 0), status = v("#mStatus");
   const more = (s, msg, issue) => { $("#moreFields").open = true; flag($(s), msg); issues.push(issue); };
   if (cervix !== null && cervix > n) more("#mCervix", `Only ${n} slices entered`, `Error: The cervix is at slice ${cervix}, but only ${n} slices are entered.`);
   if (status === "fragment") { flag($("#mStatus"), "Needs a known position or age"); issues.push("Error: A fragment needs at least one sample with a known position or age, which this version cannot take yet."); }
@@ -317,12 +322,12 @@ function showResult() {
   $("#summary").textContent = h.completion == null ? "The logistic fit gives no completion age within the sampled ages."
     : `Weaning completed at ${f1(h.completion)} months (95% interval ${range(h.low, h.high)}).`
       + (probs.length ? ` The probability that it ended ${probs.join(", and ")}.` : "")
-      + (r.spread ? ` The ${r.methods.filter(m => m.completion != null).length} methods place completion between ${f1(r.spread[0])} and ${f1(r.spread[1])} months.` : "");
+      + (r.methods.filter(m => m.completion != null).length > 1 ? ` The ${r.methods.filter(m => m.completion != null).length} methods place completion between ${f1(r.spread[0])} and ${f1(r.spread[1])} months.` : "");
   $("#t1 tbody").innerHTML = rows([["Midpoint", f1(h.midpoint), range(h.mid_low, h.mid_high)], ["Completion", f1(h.completion), range(h.low, h.high)]], [1, 2]);
   $("#t2 tbody").innerHTML = rows(refs.map(x => [x.name, x.kind, x.low === x.high ? `${x.low}` : `${x.low} to ${x.high}`, r.probabilities[x.name] == null ? "none" : r.probabilities[x.name].toFixed(2)]), [2, 3]);
   $("#t2note").textContent = `Compared with completion. ${r.sex === "unknown" ? "Natural range pools both sexes. " : ""}${r.n_draws} draws.`;
   const val = n => validation[n] || [null, null];
-  const sign = x => x == null ? "none" : (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(1);
+  const sign = x => { if (x == null) return "none"; const t = Math.abs(x).toFixed(1); return (t === "0.0" ? "" : x > 0 ? "+" : "−") + t; };
   $("#methods tbody").innerHTML = rows(r.methods.map(m => [m.name, f1(m.completion), range(m.low, m.high), f1(val(m.name)[0]), sign(val(m.name)[1])]), [1, 2, 3, 4]);
   $("#t3note").textContent = known.length ? `Months. Error is the mean absolute difference from the known weaning age of ${known.length} animals. Bias is the mean signed difference.`
     : "Months. Error and bias need a known-age set, imported under Settings.";

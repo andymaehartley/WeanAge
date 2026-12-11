@@ -5,8 +5,11 @@ import re
 from pathlib import Path
 
 import openpyxl
+from openpyxl.styles import Font
 
-from .data import Slice, ToothInput, parse_age
+from .age_model import REFERENCE_POINTS, STATUSES, schedule
+from .analysis import tooth_geometry
+from .data import Slice, ToothInput, parse_age, parse_sex
 
 REQUIRED = ("specimen_id", "species", "tooth", "tooth_status", "position", "position_from",
             "slice_width_mm", "age_at_death_months", "d15N")
@@ -81,6 +84,14 @@ def suggest_mapping(headings: list[str]) -> dict[str, str]:
     return out
 
 
+def _sex(v: str, spec: str, row: int, problems: list[str]) -> str | None:
+    try:
+        return parse_sex(v)
+    except ValueError as e:
+        problems.append(f"Row {row}: {spec} {e}")
+        return None
+
+
 def _num(v: str, col: str, row: int, problems: list[str]) -> float | None:
     if v is None or str(v).strip() == "":
         return None
@@ -119,9 +130,10 @@ def apply_mapping(headings: list[str], rows: list[list[str]], mapping: dict[str,
         t = teeth.get(spec)
         if t is None:
             t = teeth[spec] = ToothInput(
-                spec, fields["species"], fields["tooth"], fields["tooth_status"], fields["position_from"].lower(), [],
+                spec, fields["species"].lower(), fields["tooth"].upper(), fields["tooth_status"].lower(),
+                fields["position_from"].lower(), [],
                 individual_id=fields["individual_id"] or None, site=fields["site"] or None,
-                sex=fields["sex"].lower() or None, position_unit=fields["position_unit"].lower() or "slice",
+                sex=_sex(fields["sex"], spec, i, problems), position_unit=fields["position_unit"].lower() or "slice",
                 slice_width_mm=_num(fields["slice_width_mm"], "slice_width_mm", i, problems),
                 cervix_position=_num(fields["cervix_position"], "cervix_position", i, problems), age_at_death=age)
             t._fields = fields
@@ -134,11 +146,32 @@ def apply_mapping(headings: list[str], rows: list[list[str]], mapping: dict[str,
             continue
         t.slices.append(Slice(pos, d15n, *(_num(get(c), c, i, problems) for c in ("d13C", "cn_ratio", "pct_C", "pct_N", "collagen_yield_pct")),
                               replicate=get("replicate") or None))
-    if problems:
-        raise ValueError("\n".join(problems))
     for t in teeth.values():
         del t._fields
+        problems += tooth_problems(t)
+    if problems:
+        raise ValueError("\n".join(problems))
     return list(teeth.values())
+
+
+def tooth_problems(t: ToothInput) -> list[str]:
+    """Problems that would stop a tooth being dated, found at import rather than at analysis."""
+    out = []
+    try:
+        schedule(t.tooth, t.species)
+    except ValueError as e:
+        out.append(f"{t.specimen_id}: {e}")
+    if t.status not in STATUSES:
+        out.append(f"{t.specimen_id}: tooth status '{t.status}' must be one of {', '.join(STATUSES)}")
+    if t.position_from not in REFERENCE_POINTS:
+        out.append(f"{t.specimen_id}: position_from '{t.position_from}' must be cusp, cervix or apex")
+    if t.age_at_death is None:
+        out.append(f"{t.specimen_id} needs an age at death")
+    try:
+        tooth_geometry(t)
+    except ValueError as e:
+        out.append(str(e))
+    return out
 
 
 def write_template(path: Path) -> None:
@@ -146,7 +179,8 @@ def write_template(path: Path) -> None:
     ws = wb.active
     ws.title = "Data"
     ws.append(list(REQUIRED + OPTIONAL))
-    ws.append(["(required)"] * len(REQUIRED) + [""] * len(OPTIONAL))
+    for cell in ws[1][: len(REQUIRED)]:
+        cell.font = Font(bold=True)  # required columns are bold, and listed on the Columns sheet
     cols = wb.create_sheet("Columns")
     cols.append(["Column", "Required", "Meaning"])
     for c in REQUIRED + OPTIONAL:
