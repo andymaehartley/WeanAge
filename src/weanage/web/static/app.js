@@ -34,12 +34,40 @@ on("#dark", "change", e => { setDark(e.target.checked); try { localStorage.setIt
 
 function say(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(say.h); say.h = setTimeout(() => t.hidden = true, 3500); }
 
-/* ---------- server calls ---------- */
-async function post(url, body, asFile) {
-  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  if (!r.ok) throw new Error((await r.json()).error);
-  if (asFile) { saveBlob(await r.blob(), asFile); return; }
-  return r.json();
+/* ---------- engine calls ----------
+   config.js sets WEANAGE_MODE. "server": the local Python server answers over HTTP.
+   "browser" (GitHub Pages): the same Python code runs in a Pyodide worker (worker.js). */
+const MODE = window.WEANAGE_MODE;
+if (MODE !== "server" && MODE !== "browser") throw new Error("config.js must set WEANAGE_MODE to server or browser");
+let engine = MODE === "server" ? "ready" : "loading", engineError = null;
+const waiting = new Map();
+let worker = null, seq = 0;
+if (MODE === "browser") {
+  worker = new Worker("worker.js", { type: "module" });
+  worker.onerror = e => { engine = "failed"; engineError = e.message || "The engine stopped with an error."; render(); };
+  worker.onmessage = e => {
+    const m = e.data;
+    if (m.engine) { engine = m.engine; engineError = m.error || null; render(); return; }
+    const w = waiting.get(m.id); waiting.delete(m.id);
+    if (m.error) w.bad(new Error(m.error)); else w.ok(m.out);
+  };
+}
+async function call(path, body) {
+  if (MODE === "server") {
+    const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    return { status: r.status, blob: await r.blob() };
+  }
+  const out = JSON.parse(await new Promise((ok, bad) => {
+    const id = ++seq; waiting.set(id, { ok, bad });
+    worker.postMessage({ id, path, body: body === undefined ? null : JSON.stringify(body) });
+  }));
+  return { status: out.status, blob: new Blob([Uint8Array.from(atob(out.body), c => c.charCodeAt(0))], { type: out.ctype }) };
+}
+async function post(path, body, asFile) {
+  const r = await call(path, body);
+  if (r.status !== 200) throw new Error(JSON.parse(await r.blob.text()).error);
+  if (asFile) { saveBlob(r.blob, asFile); return; }
+  return JSON.parse(await r.blob.text());
 }
 function saveBlob(blob, name) {
   const a = document.createElement("a");
@@ -88,11 +116,13 @@ function render() {
   $("#steps").innerHTML = STEPS.map((s, i) => `<li><button class="tab" data-go="${i + 1}" ${i + 1 === step ? 'aria-current="step"' : ""} ${(i && !ready) || (i === 2 && !canResults) ? "disabled" : ""}>${i + 1} ${s}</button></li>`).join("");
   $$("main > section").forEach(s => s.hidden = +s.dataset.step !== step);
   $("#back").disabled = step === 1;
-  $("#next").disabled = busy || step === 3 || !ready || (step === 2 && !canResults);
+  $("#next").disabled = engine !== "ready" || busy || step === 3 || !ready || (step === 2 && !canResults);
   $("#next").textContent = step < 3 ? `Next: ${STEPS[step]}` : "Next";
   const slices = teeth.reduce((a, t) => a + t.slices.length, 0);
   const s = settings();
-  $("#stat").innerHTML = busy ? "Running the analysis." : !ready ? "No data loaded. <b>Add at least one tooth to continue.</b>"
+  $("#stat").innerHTML = engine === "loading" ? "Loading the analysis engine. The first visit takes a minute or two while it downloads."
+    : engine === "failed" ? `<b>The analysis engine could not load. ${esc(engineError)} Reload the page to try again.</b>`
+    : busy ? "Running the analysis." : !ready ? "No data loaded. <b>Add at least one tooth to continue.</b>"
     : `${teeth.length} teeth, ${slices} slices. Brown 1960. ${s.wear === "gaastra" ? "Gaastra" : "Linear"} wear. ${s.methods.length} methods.${example ? " Simulated example." : ""}`
       + (step >= 2 && block.length ? ` <b>${esc(block[0])}</b>` : "")
       + (lastError ? ` <b>${esc(lastError)}</b>` : "");
@@ -125,8 +155,8 @@ function addTeeth(list, isExample, issues = []) {
   const extra = teeth.filter(t => t.status === "root truncated").map(t => `${t.specimen_id} root slices are plotted but not dated (truncated root).`);
   showTeeth([...issues, ...extra]); render();
 }
-on("#loadExample", "click", async () => { const d = await (await fetch("/api/example")).json(); teeth = []; addTeeth(d.teeth, true); say("Loaded the simulated example"); });
-on("#getTemplate", "click", async () => saveBlob(await (await fetch("/api/template")).blob(), "weanage_template.xlsx"));
+on("#loadExample", "click", async () => { const d = await post("/api/example"); teeth = []; addTeeth(d.teeth, true); say("Loaded the simulated example"); });
+on("#getTemplate", "click", () => post("/api/template", undefined, "weanage_template.xlsx").catch(e => say(e.message)));
 
 /* ---------- spreadsheet import ---------- */
 let pending = null;

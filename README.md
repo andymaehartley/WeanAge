@@ -9,6 +9,7 @@ WeanAge turns a δ15N profile from serially sampled molar dentine into a weaning
 ## Contents
 
 * [What it does](#what-it-does)
+* [Use it online](#use-it-online)
 * [Quick start](#quick-start)
 * [Preparing your data](#preparing-your-data)
 * [How it works](#how-it-works)
@@ -27,6 +28,12 @@ WeanAge turns a δ15N profile from serially sampled molar dentine into a weaning
 * **Tests against reference ages.** Gives the probability that weaning was complete before managed separation (Balasse et al. 2001) or natural weaning (Reinhardt and Reinhardt 1981).
 * **Measures accuracy.** With a set of animals of known weaning age, reports each method's error and bias.
 * **Handles real teeth.** Complete teeth, teeth still forming at death, truncated roots and missing cusps.
+
+## Use it online
+
+**https://andymaehartley.github.io/WeanAge2.0/**
+
+Nothing to install. The analysis runs inside your browser with [Pyodide](https://pyodide.org), so your data never leaves your computer. The first visit downloads the Python engine and takes a little while. Later visits are faster. An analysis takes roughly twice as long as in the installed version, and the last decimal place can differ slightly between the two.
 
 ## Quick start
 
@@ -137,7 +144,8 @@ pytest
 Browser tests in `tests/web/test_ui.py` run only when the Python Playwright package is installed.
 
 * `src/weanage/tooth/`: the analysis engine (age model, wear, curve methods, analysis, import, exports)
-* `src/weanage/web/`: the local server and the interface
+* `src/weanage/web/`: the interface, the request handler (`api.py`) shared by the local server and the online version, and the online version's engine loader (`static/worker.js`)
+* `.github/workflows/pages.yml`: builds and publishes the online version on every push to main
 * `docs/`: the design, the build plan and the interface mock-up
 
 Bug reports and questions are welcome as [GitHub issues](https://github.com/andymaehartley/WeanAge2.0/issues).

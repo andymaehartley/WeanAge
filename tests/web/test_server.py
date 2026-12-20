@@ -67,3 +67,17 @@ def test_import_suggests_then_applies_mapping(url):
 def test_wrong_file_type_rejected(url):
     status, body = call(url, "/api/import", {"name": "a.txt", "data": ""})
     assert status == 400 and ".csv or .xlsx" in json.loads(body)["error"]
+
+
+def test_handle_json_matches_http(url):
+    import base64
+    from weanage.web.api import handle_json
+    out = json.loads(handle_json("/api/example", None))
+    teeth = json.loads(base64.b64decode(out["body"]))["teeth"]
+    assert out["status"] == 200 and teeth == json.loads(call(url, "/api/example")[1])["teeth"]
+
+
+def test_handle_json_reports_errors():
+    from weanage.web.api import handle_json
+    out = json.loads(handle_json("/api/analyse", json.dumps({"teeth": [], "settings": {"nonsense": 1}})))
+    assert out["status"] == 400
