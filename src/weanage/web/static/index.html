@@ -200,7 +200,7 @@ svg text{fill:var(--ink);font:12px -apple-system,"Segoe UI",system-ui,sans-serif
       <div class="scroll indent"><table class="list">
         <thead><tr><th>Tooth</th><th class="n">Baseline (mm)</th><th class="n">Roots (mo)</th><th>Parameter</th></tr></thead>
         <tbody id="wearT"></tbody></table></div>
-      <p id="m-help" class="muted indent" style="margin-top:4px">M1 and M2: M in months, derived from Gaastra's tables, not stated in the paper. M3: the Klein et al. 1983 formula has not been found, so M3 teeth need the linear rate for now.</p>
+      <p id="m-help" class="muted indent" style="margin-top:4px">M in months, derived from Gaastra's tables, not stated in the paper. M3 uses his quadratic formula after Klein et al. 1983.</p>
       <label class="opt"><input type="radio" name="wear" id="wearL" value="linear"><span>Linear rate since eruption (Jones and Sadler 2012b)<span class="muted">1.5 to 2 mm per year (Cornevin and Lesbre 1894)</span></span></label>
     </fieldset>
   </div>
@@ -208,7 +208,7 @@ svg text{fill:var(--ink);font:12px -apple-system,"Segoe UI",system-ui,sans-serif
     <fieldset>
       <legend>Weaning reference ages</legend>
       <label class="opt"><input type="checkbox" class="ref" value="Balasse et al. 2001" checked><span>Balasse et al. 2001<span class="muted">Managed separation, 9 to 10 months</span></span></label>
-      <label class="opt"><input type="checkbox" class="ref" value="Reinhardt and Reinhardt 1981" checked><span>Reinhardt and Reinhardt 1981<span class="muted">Natural, females 8.8, males 11.3 months (not yet checked)</span></span></label>
+      <label class="opt"><input type="checkbox" class="ref" value="Reinhardt et al. 1978" checked><span>Reinhardt et al. 1978<span class="muted">Natural, females in the 9th month, males in the 11th</span></span></label>
     </fieldset>
     <label class="f" style="margin-top:10px">Sex of individual<select id="sSex"><option value="unknown">Unknown (pool both ranges)</option><option value="female">Female</option><option value="male">Male</option></select></label>
     <fieldset style="margin-top:10px"><legend>Methods to compare</legend><div id="models"></div></fieldset>
@@ -220,7 +220,7 @@ svg text{fill:var(--ink);font:12px -apple-system,"Segoe UI",system-ui,sans-serif
     <button class="lk" id="importKnown">Import known-age set</button>
     <details><summary>Advanced</summary>
       <div class="fields" style="margin-top:6px">
-        <label class="f">Collagen quality limits<select id="sQC"><option value="archaeological">Archaeological (DeNiro 1985, van Klinken 1999)</option><option value="report" disabled>Limits from report (not entered yet)</option><option value="modern">Modern mammals (Guiry and Szpak 2020)</option></select></label>
+        <label class="f">Collagen quality limits<select id="sQC"><option value="archaeological">Archaeological (DeNiro 1985, van Klinken 1999, Guiry and Szpak 2020)</option><option value="report" disabled>Limits from report (not entered yet)</option><option value="modern">Modern mammals (Guiry and Szpak 2020)</option></select></label>
         <label class="f">δ15N precision, 1 SD (‰)<input id="sPrec" inputmode="decimal" value="0.2"></label>
       </div>
     </details>

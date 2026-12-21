@@ -10,22 +10,20 @@ from .data import Settings, ToothInput, settings_from_dict, tooth_from_dict, too
 PROJECT_VERSION = 1
 
 SOURCES = [
-    ("Brown WAB, Christofferson PV, Massler M, Weiss MB (1960) Postnatal tooth development in cattle. "
-     "Am. J. Vet. Res. 21: 7-34.", "verified. M1 crown start of -1.25 months is derived from its text"),
-    ("Balasse M, Bocherens H, Mariotti A, Ambrose SH (2001) J. Archaeol. Sci. 28: 235-245.", "verified"),
-    ("Gaastra JS (2016) The Quadratic Crown Height Method and bovidae. J. Archaeol. Sci. Reports 10: 172-190.",
-     "verified. M = 180 (M1) and 168 (M2), and the 62 mm M2 baseline, are derived from its tables"),
-    ("Jones GG, Sadler P (2012a) A review of published sources for age at death in cattle. "
-     "Environmental Archaeology 17: 1-10.", "verified"),
-    ("Jones GG, Sadler P (2012b) Age at death in cattle: methods, older cattle and known-age reference material. "
-     "Environmental Archaeology 17: 11-28.", "verified"),
-    ("Cornevin C, Lesbre F (1894) Traité de l'âge des animaux domestiques. Wear rate 1.5 to 2 mm per year.",
-     "unverified, seen only as cited by Jones and Sadler 2012a"),
-    ("Reinhardt V, Reinhardt A (1981) Natural sucking performance and age of weaning in zebu cattle. "
-     "J. Agric. Sci.", "unverified, figures from search snippets only"),
-    ("Klein RG et al. (1983) M3 wear parameter.", "unverified, not found yet"),
-    ("DeNiro 1985, van Klinken 1999, Guiry and Szpak 2020 collagen limits.",
-     "unverified, copied from WeanAge DENTINE_WEANING.md"),
+    "Balasse M, Bocherens H, Mariotti A, Ambrose SH (2001) J. Archaeol. Sci. 28: 235-245.",
+    "Brown WAB, Christofferson PV, Massler M, Weiss MB (1960) Postnatal tooth development in cattle. "
+    "Am. J. Vet. Res. 21: 7-34. The M1 crown start of -1.25 months is derived from its text.",
+    "Cornevin C, Lesbre F-X (1894) Traité de l'âge des animaux domestiques d'après les dents et les productions "
+    "épidermiques. J.-B. Baillière et Fils, Paris. Wear rate of 1.5 to 2 mm per year, p. 267.",
+    "Gaastra JS (2016) The Quadratic Crown Height Method and bovidae. J. Archaeol. Sci. Reports 10: 172-190. "
+    "M = 180 (M1), 168 (M2) and 150 (M3), and the 62 mm M2 baseline, are derived from its tables.",
+    "Jones GG, Sadler P (2012a) A review of published sources for age at death in cattle. "
+    "Environmental Archaeology 17: 1-10.",
+    "Jones GG, Sadler P (2012b) Age at death in cattle: methods, older cattle and known-age reference material. "
+    "Environmental Archaeology 17: 11-28.",
+    "Reinhardt V, Mutiso FM, Reinhardt A (1978) Social behaviour and social relationships between female and male "
+    "prepubertal bovine calves (Bos indicus). Appl. Anim. Ethol. 4: 43-54.",
+    "Collagen quality limits from DeNiro 1985, van Klinken 1999 and Guiry and Szpak 2020.",
 ]
 
 
@@ -47,12 +45,15 @@ def methods_paragraph(settings: Settings) -> str:
     wear = ("Crown height lost to wear was estimated with the curve of Gaastra (2016), using values of M derived "
             "from that paper's tables" if settings.wear == "gaastra" else
             "Crown height lost to wear was estimated from the years since eruption (Jones and Sadler 2012b) at "
-            "1.5 to 2 mm per year (Cornevin and Lesbre 1894, as cited by Jones and Sadler 2012a)")
+            "1.5 to 2 mm per year (Cornevin and Lesbre 1894)")
+    # verified: 3 to 3.5‰ per trophic step, calf above mother, Balasse et al. 2001 p. 236. Stated only, not used.
     return (f"Dentine slice positions were converted to ages at formation with the mandibular molar schedule of "
             f"Brown et al. (1960), dating the crown from cusp to cervix and the root from cervix to apex. {wear}. "
             f"Age-model uncertainty was represented by a shared shift with a standard deviation of "
             f"{settings.age_sd:g} months. Weaning curves ({', '.join(settings.methods)}) were fitted to δ15N, "
-            f"and the midpoint and completion (95% of the fall) were read from each. Intervals come from "
+            f"and the midpoint and completion (95% of the fall) were read from each. A fall smaller than 2‰ was "
+            f"not treated as weaning. Suckling calves are expected to sit about 3 to 3.5‰ above their mothers, one "
+            f"trophic step (Balasse et al. 2001). Intervals come from "
             f"{settings.n_age_draws * settings.n_param_draws} draws combining age-model and fit uncertainty.")
 
 
@@ -70,9 +71,9 @@ def report_html(results: list[dict], settings: Settings, validation: dict, figur
                             [["Midpoint", _f(h["midpoint"]), _range(h['mid_low'], h['mid_high'])],
                              ["Completion", _f(h["completion"]), _range(h['low'], h['high'])]]))
         parts.append(_table("Table 2. Comparison with reference weaning ages",
-                            ["Reference", "Type", "Range (months)", "P(earlier)", "Status"],
+                            ["Reference", "Type", "Range (months)", "P(earlier)"],
                             [[x["name"], x["kind"], f"{x['low']:g} to {x['high']:g}",
-                              _f(r["probabilities"].get(x["name"]), 2), x["status"]] for x in r["references"]]))
+                              _f(r["probabilities"].get(x["name"]), 2)] for x in r["references"]]))
         parts.append(_table("Table 3. Completion by method, with error on known-age animals",
                             ["Method", "Completion", "95% interval", "Error", "Bias"],
                             [[m["name"], _f(m["completion"]), _range(m['low'], m['high']),
@@ -86,7 +87,7 @@ def report_html(results: list[dict], settings: Settings, validation: dict, figur
     parts.append("<h2>Settings</h2>" + _table("", ["Setting", "Value"],
                                               [[k, json.dumps(v)] for k, v in settings.__dict__.items()]))
     parts.append(f"<h2>Methods</h2><p>{html.escape(methods_paragraph(settings))}</p>")
-    parts.append(_table("Sources and status of the values used", ["Source", "Status"], SOURCES))
+    parts.append(_table("Sources", ["Source"], [[s] for s in SOURCES]))
     return "".join(parts)
 
 

@@ -4,7 +4,7 @@
 
 WeanAge turns a δ15N profile from serially sampled molar dentine into a weaning age with an honest interval. It dates each slice from its position on the tooth, corrects for crown wear, fits five weaning-curve methods, shows where they disagree, and gives the probability that weaning ended before a reference age, such as natural weaning or a managed calf separation. Everything runs on your own computer in a web browser.
 
-> **Status: in development.** Several values in the age and wear models are derived or not yet verified against their sources. Each report lists them. Treat results as provisional until those values are checked.
+> **Status: in development.** Treat results as provisional.
 
 ## Contents
 
@@ -13,7 +13,7 @@ WeanAge turns a δ15N profile from serially sampled molar dentine into a weaning
 * [Quick start](#quick-start)
 * [Preparing your data](#preparing-your-data)
 * [How it works](#how-it-works)
-* [Sources and the status of each value](#sources-and-the-status-of-each-value)
+* [Sources](#sources)
 * [Outputs](#outputs)
 * [Limitations](#limitations)
 * [For developers](#for-developers)
@@ -25,7 +25,7 @@ WeanAge turns a δ15N profile from serially sampled molar dentine into a weaning
 * **Corrects for wear.** Crown height lost before death is estimated with the crown height curve of Gaastra (2016) or a linear rate since eruption (Jones and Sadler 2012b).
 * **Compares five methods.** Logistic (the headline result), piecewise linear, exponential, two-phase and a WEAN-style elbow. Each reports the midpoint and completion of the δ15N fall.
 * **Carries the uncertainty through.** Intervals combine age-model uncertainty, wear and age-at-death ranges, and curve-fit uncertainty.
-* **Tests against reference ages.** Gives the probability that weaning was complete before managed separation (Balasse et al. 2001) or natural weaning (Reinhardt and Reinhardt 1981).
+* **Tests against reference ages.** Gives the probability that weaning was complete before managed separation (Balasse et al. 2001) or natural weaning (Reinhardt et al. 1978).
 * **Measures accuracy.** With a set of animals of known weaning age, reports each method's error and bias.
 * **Handles real teeth.** Complete teeth, teeth still forming at death, truncated roots and missing cusps.
 
@@ -61,7 +61,7 @@ python -m venv .venv
 
 On Windows, use `.venv\Scripts\pip` and `.venv\Scripts\weanage` in the last two commands.
 
-WeanAge opens at http://127.0.0.1:8765/. To try it without your own data, click **Load simulated example**, then choose the linear wear rate in Settings (the example includes an M3). Press Ctrl+C in the terminal to stop it.
+WeanAge opens at http://127.0.0.1:8765/. To try it without your own data, click **Load simulated example**. Press Ctrl+C in the terminal to stop it.
 
 The three steps are:
 
@@ -101,24 +101,27 @@ The cervix position is needed unless positions are measured from the cervix. Sam
 
 **Age model.** Each slice's distance from the cusp is mapped linearly onto Brown et al. (1960): crown start to crown complete between cusp and cervix, crown complete to root complete between cervix and apex. Brown's ranges are represented by their midpoints, and the uncertainty is carried as one shared age shift per draw (default SD 2 months).
 
-**Wear.** Height lost from the cusp moves every crown slice later. Gaastra's (2016) curve gives the surviving crown height from age since root formation. The linear option uses years since eruption at 1.5 to 2 mm per year.
+**Wear.** Height lost from the cusp moves every crown slice later. Gaastra's (2016) curves give the surviving crown height from age since root formation, a logarithmic curve for M1 and M2 and a quadratic one for M3 (after Klein et al. 1983). Gaastra does not state his values of M, so they were back-calculated from his tables: 180 months for M1, 168 for M2 and 150 for M3, with a 62 mm M2 baseline. The linear option uses years since eruption at 1.5 to 2 mm per year.
 
-**Curves and milestones.** Each method is fitted to δ15N against age. The midpoint is half of the fall and completion is 95% of the fall. A fall smaller than 1‰, or a milestone outside the sampled ages, gives no age.
+**Curves and milestones.** Each method is fitted to δ15N against age. The midpoint is half of the fall and completion is 95% of the fall. A fall smaller than 2‰, or a milestone outside the sampled ages, gives no age.
 
 **Uncertainty.** 200 draws of age at death, wear inputs and age shift, each refitted, with 5 parameter draws from each fit's covariance (1000 in all). Intervals are the middle 95% of the draws.
 
 **Reference ages.** A reference range is treated as uniform. The probability is the share of completion draws that fall before it. With sex unknown, natural weaning pools the female and male figures.
 
-## Sources and the status of each value
+## Sources
 
-* **Verified** (read in full): Brown et al. 1960 molar schedule, Balasse et al. 2001 separation at 9 to 10 months, Gaastra 2016 baseline heights and root-formation ages, Jones and Sadler 2012b eruption ages.
-* **Derived** (worked out from a source, not stated in it): M1 crown start of −1.25 months (Brown's text), Gaastra's M of 180 months for M1 and 168 for M2, and the 62 mm M2 baseline (back-calculated from his tables).
-* **Not yet verified:** Reinhardt and Reinhardt 1981 natural weaning figures, Cornevin and Lesbre 1894 wear rate (seen only as cited), collagen quality limits.
-* **Not available yet:** the Klein et al. 1983 parameter for M3 wear under Gaastra's curve. Use the linear rate for M3 until it is added.
+* Brown et al. 1960: the molar schedule. The M1 crown start of −1.25 months is worked out from its text.
+* Gaastra 2016: baseline crown heights, root-formation ages and the wear curves.
+* Jones and Sadler 2012b: eruption ages for the linear wear option.
+* Cornevin and Lesbre 1894: the linear wear rate (page 267).
+* Balasse et al. 2001: managed separation at 9 to 10 months, and the size of the δ15N fall behind the 5‰ warning.
+* Reinhardt et al. 1978: natural weaning of zebu calves, females in the 9th month and males in the 11th (read as 8 to 9 and 10 to 11 months).
+* DeNiro 1985, van Klinken 1999 and Guiry and Szpak 2020: collagen quality limits.
 
 ## Outputs
 
-* **Report (HTML):** every table, both figures, warnings, settings, a methods paragraph and the sources with their status.
+* **Report (HTML):** every table, both figures, warnings, settings, a methods paragraph and the sources.
 * **Estimates (CSV):** one row per individual and method.
 * **Project file:** data and settings, to reopen later. Results are recalculated and come out the same.
 * **Figures:** δ15N against age, and completion by method, as SVG and PNG.
@@ -163,3 +166,4 @@ Released under the [MIT Licence](LICENSE).
 * Gaastra JS (2016) The Quadratic Crown Height Method and bovidae. *Journal of Archaeological Science: Reports* 10: 172–190.
 * Jones GG, Sadler P (2012a) A review of published sources for age at death in cattle. *Environmental Archaeology* 17: 1–10.
 * Jones GG, Sadler P (2012b) Age at death in cattle: methods, older cattle and known-age reference material. *Environmental Archaeology* 17: 11–28.
+* Reinhardt V, Mutiso FM, Reinhardt A (1978) Social behaviour and social relationships between female and male prepubertal bovine calves (*Bos indicus*). *Applied Animal Ethology* 4: 43–54.

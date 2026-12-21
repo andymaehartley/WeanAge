@@ -9,13 +9,17 @@ from .models import METHODS, Fit, curve, fit, milestones
 from .references import p_earlier, references
 from .wear import (ERUPTION_RANGE, GAASTRA, LINEAR_RATE_RANGE, gaastra_loss, linear_loss)
 
-# From WeanAge DENTINE_WEANING.md (DeNiro 1985, van Klinken 1999, Guiry and Szpak 2020).
-# unverified: limits copied from that document, not checked against the papers.
+# verified: archaeological C:N 2.9 to 3.6 (DeNiro 1985 as given by van Klinken 1999), yield 1% (van Klinken 1999),
+# 13% C and 4.5% N minimums (Guiry and Szpak 2020 p. 1050, whose Table 2 gives >4% N).
+# verified: modern mammal C:N 3.00 to 3.28, Guiry and Szpak 2020 abstract.
 QC_LIMITS = {
-    "archaeological": {"cn": (2.9, 3.6), "pct_C": 13.0, "pct_N": 4.8, "yield": 1.0},
+    "archaeological": {"cn": (2.9, 3.6), "pct_C": 13.0, "pct_N": 4.5, "yield": 1.0},
     "modern": {"cn": (3.00, 3.28), "pct_C": None, "pct_N": None, "yield": None},
 }
-MAX_PLAUSIBLE_DROP = 5.0  # ‰, from WeanAge DENTINE_WEANING.md
+# derived: a margin above the largest expected nursing enrichment. Balasse et al. 2001 measured a mean 2.5‰ fall
+# (1.8 to 3.2) in steer M2 (p. 242), and cite 3 to 3.5‰ per trophic step (p. 236) and 3.2 to 3.6‰ between cow's
+# milk and diet (p. 243). The 5‰ itself comes from WeanAge DENTINE_WEANING.md. It only raises a warning.
+MAX_PLAUSIBLE_DROP = 5.0  # ‰
 
 
 def tooth_geometry(t: ToothInput) -> tuple[list[float], float, float]:
@@ -177,9 +181,6 @@ def analyse_individual(teeth: list[ToothInput], settings: Settings) -> dict:
     comp_draws = [c for c in draws["Logistic"][1] if c is not None]
     refs = references(sex)
     probabilities = {r.name: round(p_earlier(comp_draws, r.low, r.high), 3) for r in refs} if headline["low"] is not None else {}
-    for r in refs:
-        if r.status == "unverified":
-            warnings.append(f"{r.name} figures are not yet verified.")
     done = [m["completion"] for m in methods if m["completion"] is not None]
     spread = [min(done), max(done)] if done else None
     if spread and len(done) > 1:
@@ -200,8 +201,8 @@ def analyse_individual(teeth: list[ToothInput], settings: Settings) -> dict:
             warnings.append(f"{t.specimen_id} has root slices, but Brown et al. 1960 expect no M3 root before "
                             f"23 to 24 months. Age at death entered: {_age_text(low, high)} months.")
     if settings.wear == "gaastra":
-        notes.append("M1 and M2 wear uses M derived from Gaastra 2016 "
-                     f"({settings.m['M1']:g} and {settings.m['M2']:g} months).")
+        used = ", ".join(f"{k} {settings.m[k]:g}" for k in sorted({t.tooth for t in teeth}))
+        notes.append(f"Wear uses M derived from Gaastra 2016 ({used} months).")
 
     band_arr = np.array(band) if band else None
     return {
@@ -212,7 +213,7 @@ def analyse_individual(teeth: list[ToothInput], settings: Settings) -> dict:
         "headline": headline,
         "methods": methods,
         "spread": spread,
-        "references": [{"name": r.name, "kind": r.kind, "low": r.low, "high": r.high, "status": r.status} for r in refs],
+        "references": [{"name": r.name, "kind": r.kind, "low": r.low, "high": r.high} for r in refs],
         "probabilities": probabilities,
         "points": points,
         "curve": {"t": _rl(grid), "y": _rl(curve(lf, grid)),

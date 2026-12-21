@@ -7,7 +7,7 @@ Date: 2026-12-06. Status: agreed design, ready for planning. Reference mock-up: 
 * Never commit or push. The owner makes every commit. Stop at the end of each task, list the changed files and suggest a commit message.
 * Do not add a "Co-Authored-By" line to commits. The owner will add an attribution in code comments after checking with their professor.
 * Before changing anything, read the existing WeanAge 0.3.0 code and its `DENTINE_WEANING.md` and `METHODS.md`. Where this design and the existing code conflict, ask the owner. Do not silently change existing behaviour.
-* Never invent a value from the literature. Every number below is marked verified, derived or unverified. Keep those labels in code comments and in the report.
+* Never invent a value from the literature. Every number below is marked verified, derived or unverified. Keep those labels in code comments. The report and the interface list sources without them.
 * Fail fast. If something needed for a result is missing, block the result and say why. No fallbacks or silent defaults.
 
 ## 1. Why this exists
@@ -96,20 +96,22 @@ Cusp to cervix maps linearly onto crown start to crown complete. Cervix to apex 
 
 **Height lost to wear**, two options:
 
-* *Crown height curve (Gaastra 2016)*, the default. Age = M × ((ln CH0 − ln CH) / ln CH0) + ERF. Values: M1 baseline 52 mm, roots at 6 months, M 180. M2 baseline 62 mm, roots at 18 months, M 168. M3 baseline 64 to 67 mm, roots at 26 months, parameter from Klein et al. 1983, blank. Results stay locked until all three parameters are filled.
-* *Linear rate since eruption (Jones and Sadler 2012b)*: years since eruption (M1 4 to 6, M2 13 to 18, M3 23 to 28 months) times 1.5 to 2 mm per year (Cornevin and Lesbre 1894, as cited by Jones and Sadler 2012a).
+* *Crown height curve (Gaastra 2016)*, the default. Age = M × ((ln CH0 − ln CH) / ln CH0) + ERF. Values: M1 baseline 52 mm, roots at 6 months, M 180. M2 baseline 62 mm, roots at 18 months, M 168. M3 uses Gaastra's quadratic formula after Klein, Allwarden and Wolf 1983 (in Bailey G (ed.) *Hunter-Gatherer Economy in Prehistory*, Cambridge University Press, pp. 47–57, not seen, authors confirmed from the book's contents page, Gaastra misspells Wolf as Wold). The formula matches Klein and Cruz-Uribe 1983 *Paleobiology* 9: 70–78, Age = M × ((CH − CH0) / CH0)² + ERF, baseline 64 to 67 mm, roots at 26 months, M 150. Results stay locked until M is filled for every tooth present.
+* *Linear rate since eruption (Jones and Sadler 2012b)*: years since eruption (M1 4 to 6, M2 13 to 18, M3 23 to 28 months) times 1.5 to 2 mm per year (Cornevin and Lesbre 1894, page 267).
 
 **Weaning reference ages**, each with a citation and the milestone it is compared with:
 
 * Balasse et al. 2001: managed separation, 9 to 10 months, compared with completion.
-* Reinhardt and Reinhardt 1981: natural weaning, females 8.8 and males 11.3 months, unverified.
+* Reinhardt et al. 1978: natural weaning, females in the 9th month and males in the 11th, used as 8 to 9 and 10 to 11 months.
 * "Add reference" link. "Sex of individual": unknown (pool both ranges), female or male.
+
+**Minimum fall**: a δ15N fall smaller than 2‰ gives no age, matching the owner's thesis definition of a weaning signal. Griffith and Mulville 2020 (pp. 367–381 in *The Economy of a Norse Settlement in the Outer Hebrides*, Oxbow Books) report falls of 2.1 and 2.8‰ (p. 377) but set no threshold. The report's methods paragraph also states that suckling calves sit about 3 to 3.5‰ above their mothers (Balasse et al. 2001 p. 236). The software does not use this value.
 
 **Methods to compare**, all on. Logistic is the headline method and cannot be turned off. Piecewise linear, exponential, two-phase and elbow (WEAN-style) as in WeanAge 0.3.0.
 
 **Known-age check**: Balasse et al. 2001 steers, on by default. "Import known-age set" link.
 
-**Advanced**: collagen quality limits (archaeological DeNiro 1985 and van Klinken 1999 by default, limits from the lab report, or modern mammals Guiry and Szpak 2020) and δ15N precision (0.2‰ until the lab report arrives).
+**Advanced**: collagen quality limits (archaeological DeNiro 1985, van Klinken 1999 and Guiry and Szpak 2020 by default, limits from the lab report, or modern mammals Guiry and Szpak 2020) and δ15N precision (0.2‰ until the lab report arrives).
 
 ### 7.3 Results
 
@@ -120,7 +122,7 @@ Four quarters.
 * **Bottom left.** Table 3: completion, 95% interval, error and bias on the known-age set for each method. Figure 2: completion and interval per method over the reference ranges.
 * **Bottom right.** Warnings and notes as numbered lists. "Compare individuals" appears only with two or more individuals. Export: Report (HTML, with every setting, figure, table, warning, a methods paragraph and references), Estimates (CSV), Project file (data, settings and full results).
 
-Warnings the program must raise when they apply: approximate growth table, unverified reference, development stage that does not match age at death (for example an M3 root in an animal said to be 20 to 24 months), known-age set from one modern farm.
+Warnings the program must raise when they apply: a δ15N drop above 5‰ (a margin above the 2.5‰ mean, 1.8 to 3.2, that Balasse et al. 2001 measured in steer M2, and above the 3 to 3.6‰ trophic and milk enrichment they cite, so the 5‰ is a judgement awaiting the professor's approval), approximate growth table, development stage that does not match age at death (for example an M3 root in an animal said to be 20 to 24 months), known-age set from one modern farm.
 
 ## 8. Sources and their status
 
@@ -132,9 +134,13 @@ Verified by reading the full text in this project:
 * Jones GG, Sadler P (2012b) Age at death in cattle: methods, older cattle and known-age reference material. *Environmental Archaeology* 17: 11–28. Eruption ages from Table 8.
 * Gaastra JS (2016) The Quadratic Crown Height Method and bovidae. *J. Archaeol. Sci. Reports* 10: 172–190.
 
-Derived, not stated in any paper: M = 180 (M1) and 168 (M2), back-calculated from Gaastra's Tables 9, 10, 13 and 14. M2 baseline 62 mm matches his calculations although his Table 9 lists 61 for one site. Confirm with the owner's supervisor or the author.
+Derived, not stated in any paper: M = 180 (M1), 168 (M2) and 150 (M3), back-calculated from Gaastra's Tables 9, 10, 13 and 14. For M3, 150 reproduces his ages at both sites. M2 baseline 62 mm matches his calculations although his Table 9 lists 61 for one site. Confirm with the owner's supervisor or the author.
 
-Unverified: Reinhardt and Reinhardt 1981 figures (search snippets only), the Klein et al. 1983 parameter for M3, Cornevin and Lesbre's wear rate (seen only as cited).
+Read in full but not used for values: Gifford-Gonzalez D (1991) Examining and refining the Quadratic Crown Height Method of age estimation, in Stiner MC (ed.) *Human Predators and Prey Mortality*, Westview Press, Boulder. It gives Klein's quadratic formula and finds that it underestimates the age of bison molars in their first three to four years of wear. Levine MA (1982) The use of crown height measurements and eruption-wear sequences to age horse teeth, BAR British Series 109: 223–250, horses only. Veissier I, Le Neindre P (1989) *Appl. Anim. Behav. Sci.* 24: 43–54 and Lidfors LM, Jensen P, Algers B (1994) *Ethology* 98: 321–332, both citing Reinhardt and Reinhardt 1981. Pinkerton M (2025) MSc thesis, Purdue University, literature review read.
+
+Checked for a second age model, none usable: the Cambridge *Teeth* chapter "Teeth and age" Table 3.3 (Brown et al. 1960 grouped into half-year stages), Grant 1982 (wear stages), and Mushonga et al. 2019, Andrews 1975 and Singh et al. 2026 (incisors). Brown et al. 1960 stays the only age model.
+
+Not used: Reinhardt and Reinhardt 1981 (not seen, cited as 8 and 11 months by Lidfors et al. 1994 and 9 and 11 by Pinkerton 2025).
 
 ## 9. Left to the builder
 
@@ -145,6 +151,4 @@ Unverified: Reinhardt and Reinhardt 1981 figures (search snippets only), the Kle
 
 ## 10. Open questions for the owner
 
-* The Klein et al. 1983 parameter for M3, or a decision to apply no wear to M3.
 * Whether the reference ages are compared with completion only, or with midpoint too.
-* Whether Reinhardt and Reinhardt 1981 confirms 8.8 and 11.3 months.

@@ -42,7 +42,7 @@ def test_spread_covers_all_methods():
 
 def test_probabilities_for_both_references():
     r = analyse_individual(simulated_example(), fast())
-    assert set(r["probabilities"]) == {"Balasse et al. 2001", "Reinhardt and Reinhardt 1981"}
+    assert set(r["probabilities"]) == {"Balasse et al. 2001", "Reinhardt et al. 1978"}
     assert all(0 <= p <= 1 for p in r["probabilities"].values())
 
 
@@ -59,9 +59,9 @@ def test_missing_age_at_death_blocks():
         analyse_individual(teeth, fast())
 
 
-def test_gaastra_with_m3_blocked():
-    with pytest.raises(ValueError, match="Klein et al. 1983"):
-        analyse_individual(simulated_example(), Settings(n_age_draws=10, n_param_draws=2))
+def test_gaastra_with_m3_runs():
+    r = analyse_individual(simulated_example(), Settings(n_age_draws=10, n_param_draws=2))
+    assert r["headline"]["completion"] is not None
 
 
 def test_gaastra_without_m3_runs():
@@ -92,3 +92,22 @@ def test_logistic_failure_gives_reason():
     teeth[0].slices = teeth[0].slices[:5]
     with pytest.raises(ValueError, match="at least 7 dated samples"):
         analyse_individual(teeth, fast())
+
+
+def test_gaastra_needs_m_only_for_teeth_present():
+    teeth = [t for t in simulated_example() if t.tooth != "M3"]
+    s = Settings(m={"M1": 180.0, "M2": 168.0, "M3": None}, n_age_draws=10, n_param_draws=2)
+    assert any("M1 180, M2 168 months" in n for n in analyse_individual(teeth, s)["notes"])
+
+
+def test_archaeological_nitrogen_minimum_is_4_5():
+    from weanage.tooth.analysis import _passes_qc
+    assert _passes_qc(Slice(1, 7, pct_N=4.6), "archaeological")
+    assert not _passes_qc(Slice(1, 7, pct_N=4.4), "archaeological")
+
+
+def test_any_section_width_and_every_other_section():
+    t = ToothInput("A", "cattle", "M2", "complete", "cusp", [Slice(i, 7) for i in range(1, 20, 2)],
+                   slice_width_mm=2, cervix_position=9)
+    pos, cervix, total = tooth_geometry(t)
+    assert pos[:3] == [1.0, 5.0, 9.0] and cervix == 17.0 and total == 38

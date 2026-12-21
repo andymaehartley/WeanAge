@@ -12,7 +12,10 @@ from scipy.optimize import brentq, curve_fit
 
 METHODS = ("Logistic", "Piecewise linear", "Exponential", "Two-phase", "Elbow (WEAN-style)")
 Q = 0.05          # completion at 95% of the fall
-MIN_DROP = 1.0    # ‰, smaller falls are not treated as weaning
+# derived: the owner's thesis threshold. Griffith and Mulville 2020 p. 377 report weaning falls of 2.1 and 2.8‰
+# in Norse cattle M1 and read a 1.0‰ decline as no weaning signature. They set no threshold themselves.
+# Balasse et al. 2001 p. 242 measured falls of 1.8 to 3.2‰ in steer M2, so a real fall can be smaller.
+MIN_DROP = 2.0    # ‰, smaller falls are not treated as weaning
 MIN_POINTS = 7
 
 

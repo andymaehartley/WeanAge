@@ -13,14 +13,16 @@ GAASTRA = {
 }
 
 # derived: back-calculated from Gaastra 2016 Tables 9, 10, 13 and 14. Not stated in the paper.
-DEFAULT_M = {"M1": 180.0, "M2": 168.0}
+# M3 uses his quadratic formula after Klein et al. 1983, and 150 reproduces his M3 ages at both sites.
+# verified: the same formula, with M = AGEpel - AGEe, in Klein and Cruz-Uribe 1983 Paleobiology 9: 70-78.
+DEFAULT_M = {"M1": 180.0, "M2": 168.0, "M3": 150.0}
 
 # verified: Jones and Sadler 2012b Table 8, midpoints of the half-up to first-wear stages
 # (M1 4 to 6, M2 13 to 18, M3 23 to 28 months)
 ERUPTION = {"M1": 5.0, "M2": 15.5, "M3": 25.5}
 ERUPTION_RANGE = {"M1": (4.0, 6.0), "M2": (13.0, 18.0), "M3": (23.0, 28.0)}
 
-# unverified: Cornevin and Lesbre 1894, as cited by Jones and Sadler 2012a (1.5 to 2 mm per year)
+# verified: Cornevin and Lesbre 1894 p. 267, 1.5 to 2 mm per year once the tooth rows are complete
 LINEAR_RATE = 1.75
 LINEAR_RATE_RANGE = (1.5, 2.0)
 
@@ -33,10 +35,9 @@ def _need_age(tooth: str, age_at_death: float | None) -> float:
 
 def gaastra_loss(tooth: str, age_at_death: float | None, m: dict[str, float],
                  baseline: float | None = None) -> float:
-    """Gaastra 2016: age = M * (ln CH0 - ln CH) / ln CH0 + ERF, solved for the height lost."""
+    """Gaastra 2016, solved for the height lost. M1 and M2: age = M * (ln CH0 - ln CH) / ln CH0 + ERF.
+    M3: age = M * ((CH - CH0) / CH0)^2 + ERF."""
     age = _need_age(tooth, age_at_death)
-    if tooth == "M3":
-        raise ValueError("M3 wear needs the Klein et al. 1983 parameter, which has not been found yet")
     if tooth not in GAASTRA:
         raise ValueError(f"No wear curve for {tooth}")
     if m.get(tooth) is None:
@@ -45,6 +46,8 @@ def gaastra_loss(tooth: str, age_at_death: float | None, m: dict[str, float],
     ch0 = baseline if baseline is not None else ch0
     if age <= erf:
         return 0.0
+    if tooth == "M3":
+        return ch0 * math.sqrt((age - erf) / m[tooth])
     surviving = math.exp(math.log(ch0) * (1 - (age - erf) / m[tooth]))
     return ch0 - surviving
 

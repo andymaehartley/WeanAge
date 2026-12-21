@@ -12,12 +12,12 @@ def test_p_earlier_point():
 
 
 def test_unknown_sex_pools():
-    assert natural_range("unknown") == (8.8, 11.3)
+    assert natural_range("unknown") == (8.0, 11.0)
 
 
 def test_sexes():
-    assert natural_range("female") == (8.8, 8.8)
-    assert natural_range("male") == (11.3, 11.3)
+    assert natural_range("female") == (8.0, 9.0)
+    assert natural_range("male") == (10.0, 11.0)
 
 
 def test_bad_sex_fails():
@@ -25,6 +25,5 @@ def test_bad_sex_fails():
         natural_range("castrate")
 
 
-def test_reference_list_carries_status():
-    refs = references("unknown")
-    assert [(r.name, r.status) for r in refs] == [("Balasse et al. 2001", "verified"), ("Reinhardt and Reinhardt 1981", "unverified")]
+def test_reference_list():
+    assert [r.name for r in references("unknown")] == ["Balasse et al. 2001", "Reinhardt et al. 1978"]

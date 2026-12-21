@@ -43,3 +43,9 @@ def test_elbow_has_no_midpoint():
 def test_too_few_points_fails():
     with pytest.raises(ValueError, match="at least"):
         fit("Logistic", T[:4], logistic_curve(T[:4]), 0.1)
+
+
+@pytest.mark.parametrize("name", METHODS)
+def test_fall_under_2_permil_gives_no_age(name):
+    f = fit(name, T, logistic_curve(T, drop=1.5), 0.1)
+    assert milestones(f, f.params) == (None, None)
