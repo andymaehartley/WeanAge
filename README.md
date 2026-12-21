@@ -1,4 +1,4 @@
-# WeanAge 2.0
+# WeanAge
 
 **Weaning age from incremental dentine collagen δ15N in cattle teeth.**
 
