@@ -40,9 +40,16 @@ def test_same_specimen_replaces(page):
     assert page.locator("#specTable tbody tr").count() == 3
 
 
-def test_results_locked_for_m3_with_gaastra(page):
+def test_results_open_for_m3_with_gaastra(page):
     page.click("#next")
-    assert page.locator("#next").is_disabled() and "Klein" in page.inner_text("#stat")
+    assert page.input_value("#mM3") == "150"
+    assert page.locator("#next").is_enabled()
+
+
+def test_results_locked_without_m3(page):
+    page.fill("#mM3", "")
+    assert page.locator("#next").is_disabled() and "Fill in M for M3" in page.inner_text("#stat")
+    page.fill("#mM3", "150")
 
 
 def test_dark_mode_remembered(page):

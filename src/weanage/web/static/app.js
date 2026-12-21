@@ -22,7 +22,7 @@ $("#toothLabels").innerHTML = [[18, "Cusp: crown starts", "M2 at 1 month"], [108
   .map(([y, a, b]) => `<text x="156" y="${y}">${a}</text><text x="156" y="${y + 15}" style="fill:var(--muted)">${b}</text>`).join("");
 $("#wearT").innerHTML = rows([["M1", 52, 6, `<input class="wp" id="mM1" inputmode="decimal" value="180" style="width:70px" aria-label="M for M1, months" aria-describedby="m-help">`],
   ["M2", 62, 18, `<input class="wp" id="mM2" inputmode="decimal" value="168" style="width:70px" aria-label="M for M2, months" aria-describedby="m-help">`],
-  ["M3", "64 to 67", 26, `<span class="muted">not available</span>`]], [1, 2]);
+  ["M3", "64 to 67", 26, `<input class="wp" id="mM3" inputmode="decimal" value="150" style="width:70px" aria-label="M for M3, months" aria-describedby="m-help">`]], [1, 2]);
 $("#models").innerHTML = METHODS.map((m, i) => `<label class="opt"><input type="checkbox" class="method" value="${m}" checked ${i ? "" : "disabled"}><span>${m}${i ? "" : " (headline)"}</span></label>`).join("");
 
 /* ---------- theme ---------- */
@@ -92,7 +92,7 @@ const STEPS = ["Data", "Settings", "Results"];
 let step = 1, teeth = [], example = false, known = [], results = null, validation = {}, shown = 0, busy = false, lastError = null;
 
 function settings() {
-  const m = { M1: num($("#mM1").value), M2: num($("#mM2").value), M3: null };
+  const m = { M1: num($("#mM1").value), M2: num($("#mM2").value), M3: num($("#mM3").value) };
   return { age_sd: num($("#sSD").value), wear: $("input[name=wear]:checked").value, m, sex: $("#sSex").value,
     methods: $$(".method:checked").map(c => c.value), qc: $("#sQC").value, d15N_sd: num($("#sPrec").value) };
 }
@@ -104,8 +104,8 @@ function blockers() {
   if (!teeth.length) return ["Add at least one tooth to continue."];
   for (const ind of individuals()) if (!teeth.some(t => (t.individual_id || t.specimen_id) === ind && t.age_at_death)) out.push(`Enter an age at death for ${ind}.`);
   const s = settings();
-  if (s.wear === "gaastra" && (s.m.M1 == null || s.m.M2 == null || isNaN(s.m.M1) || isNaN(s.m.M2))) out.push("Fill in M for M1 and M2, or choose the linear rate.");
-  if (s.wear === "gaastra" && teeth.some(t => t.tooth === "M3")) out.push("M3 wear needs the linear rate until the Klein et al. 1983 formula is found.");
+  const noM = [...new Set(teeth.map(t => t.tooth))].sort().filter(k => k in s.m && (s.m[k] == null || isNaN(s.m[k])));
+  if (s.wear === "gaastra" && noM.length) out.push(`Fill in M for ${noM.join(" and ")}, or choose the linear rate.`);
   if (s.age_sd == null || isNaN(s.age_sd) || s.age_sd <= 0) out.push("Age uncertainty must be a positive number.");
   if (s.d15N_sd == null || isNaN(s.d15N_sd) || s.d15N_sd <= 0) out.push("δ15N precision must be a positive number.");
   return out;
@@ -205,7 +205,7 @@ on("#projFile", "change", async e => {
 });
 function loadSettings(s) {
   $("#sSD").value = s.age_sd; $(s.wear === "gaastra" ? "#wearG" : "#wearL").checked = true;
-  $("#mM1").value = s.m.M1 ?? ""; $("#mM2").value = s.m.M2 ?? "";
+  $("#mM1").value = s.m.M1 ?? ""; $("#mM2").value = s.m.M2 ?? ""; $("#mM3").value = s.m.M3 ?? 150;
   $("#sSex").value = s.sex; $("#sQC").value = s.qc; $("#sPrec").value = s.d15N_sd;
   $$(".method").forEach(c => c.checked = c.disabled || s.methods.includes(c.value));
   render();

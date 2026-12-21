@@ -41,7 +41,7 @@ class ToothInput:
 class Settings:
     age_sd: float = 2.0
     wear: str = "gaastra"
-    m: dict[str, float | None] = field(default_factory=lambda: {"M1": 180.0, "M2": 168.0, "M3": None})
+    m: dict[str, float | None] = field(default_factory=lambda: {"M1": 180.0, "M2": 168.0, "M3": 150.0})
     methods: tuple[str, ...] = METHODS
     qc: str = "archaeological"
     d15N_sd: float = 0.2
