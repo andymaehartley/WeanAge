@@ -22,8 +22,15 @@ def test_linear_m1():
     assert linear_loss("M1", 22) == pytest.approx(2.4791667)
 
 
-def test_m3_gaastra_blocked():
-    with pytest.raises(ValueError, match="Klein et al. 1983"):
+def test_m3_gaastra_quadratic():
+    # Gaastra's M3 formula after Klein et al. 1983: age = M * ((CH - CH0) / CH0)^2 + ERF
+    loss = gaastra_loss("M3", 30, {"M3": 150})
+    assert loss > 0
+    assert 150 * (loss / 65.5) ** 2 + 26 == pytest.approx(30)
+
+
+def test_m3_gaastra_needs_m():
+    with pytest.raises(ValueError, match="Fill in M for M3"):
         gaastra_loss("M3", 30, M)
 
 
